@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.luck.report.web.modules.chat.mapper.ChatSessionMapper">
+
+    <sql id="baseColumns">
+        id, title, is_pinned AS pinned, user_id, create_time, update_time, create_by, update_by, del_flag
+    </sql>
+
+    <sql id="queryWhere">
+        WHERE del_flag = 0
+        <if test="queryDTO != null and queryDTO.userId != null and queryDTO.userId != ''">
+            AND user_id = #{queryDTO.userId}
+        </if>
+    </sql>
+
+    <select id="selectList" resultType="com.luck.report.web.modules.chat.domain.entity.ChatSession">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_chat_session
+        <include refid="queryWhere"/>
+        ORDER BY is_pinned DESC, update_time DESC
+    </select>
+
+    <select id="selectPage" resultType="com.luck.report.web.modules.chat.domain.entity.ChatSession">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_chat_session
+        <include refid="queryWhere"/>
+        ORDER BY is_pinned DESC, update_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*) FROM luck_chat_session
+        <include refid="queryWhere"/>
+    </select>
+
+    <select id="selectById" resultType="com.luck.report.web.modules.chat.domain.entity.ChatSession">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_chat_session
+        WHERE id = #{id} AND del_flag = 0
+    </select>
+
+    <insert id="insert">
+        INSERT INTO luck_chat_session (id, title, is_pinned, user_id, create_time, update_time, create_by, update_by, del_flag)
+        VALUES (#{id}, #{title}, #{pinned}, #{userId}, #{createTime}, #{updateTime}, #{createBy}, #{updateBy}, #{delFlag})
+    </insert>
+
+    <update id="updateSessionTime">
+        UPDATE luck_chat_session SET update_time = #{updateTime} WHERE id = #{id}
+    </update>
+
+    <update id="updatePinStatus">
+        UPDATE luck_chat_session SET is_pinned = #{pinned}, update_time = #{updateTime} WHERE id = #{id}
+    </update>
+
+    <update id="updateTitle">
+        UPDATE luck_chat_session SET title = #{title}, update_time = #{updateTime} WHERE id = #{id}
+    </update>
+
+    <update id="deleteById">
+        UPDATE luck_chat_session SET del_flag = 1, update_time = #{updateTime} WHERE id = #{id}
+    </update>
+
+    <update id="deleteByUserId">
+        UPDATE luck_chat_session SET del_flag = 1, update_time = #{updateTime} WHERE user_id = #{userId}
+    </update>
+
+</mapper>

@@ -1,0 +1,206 @@
+package com.luck.report.postgresql.vector.mapper;
+
+import com.luck.report.infra.modules.vector.domain.entity.VectorDocumentRow;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * 向量文档 DAO
+ *
+ * @author luck
+ */
+@Repository("bean.pgSqlVectorDocumentDao")
+@ConditionalOnProperty(name = "luck-report.vector.type", havingValue = "postgresql")
+public class PgSqlVectorDocumentDao {
+
+    @Autowired
+    @Qualifier("bean.vectorJdbcTemplate")
+    private JdbcTemplate jdbcTemplate;
+
+    /**
+     * 向量文档行映射器
+     */
+    private static final RowMapper<VectorDocumentRow> ROW_MAPPER = new RowMapper<VectorDocumentRow>() {
+        @Override
+        public VectorDocumentRow mapRow(ResultSet rs, int rowNum) throws SQLException {
+            VectorDocumentRow row = new VectorDocumentRow();
+            row.setId(rs.getString("id"));
+            row.setVector(rs.getString("vector"));
+            row.setContent(rs.getString("content"));
+            row.setMetadata(rs.getString("metadata"));
+            row.setVectorType(rs.getString("vector_type"));
+            row.setSimilarity(rs.getDouble("similarity"));
+            return row;
+        }
+    };
+
+    public int insertOrUpdate(VectorDocumentRow row) {
+        String sql = "INSERT INTO luck_vector_document (id, vector, content, content_tsv, metadata, vector_type, created_at) " +
+                     "VALUES (?, ?::vector, ?, to_tsvector('simple', coalesce(?, '')), ?::jsonb, ?, NOW()) " +
+                     "ON CONFLICT (id) DO UPDATE SET " +
+                     "vector = EXCLUDED.vector, content = EXCLUDED.content, " +
+                     "content_tsv = EXCLUDED.content_tsv, " +
+                     "metadata = EXCLUDED.metadata, vector_type = EXCLUDED.vector_type";
+        String content = row.getContent();
+        return jdbcTemplate.update(sql, row.getId(), row.getVector(), content, content,
+                                   row.getMetadata(), row.getVectorType());
+    }
+
+    public int deleteByIds(List<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return 0;
+        }
+        String placeholders = ids.stream().map(id -> "?").collect(Collectors.joining(","));
+        String sql = "DELETE FROM luck_vector_document WHERE id IN (" + placeholders + ")";
+        return jdbcTemplate.update(sql, ids.toArray());
+    }
+
+    public int deleteByVectorType(String vectorType) {
+        String sql = "DELETE FROM luck_vector_document WHERE vector_type = ?";
+        return jdbcTemplate.update(sql, vectorType);
+    }
+
+    public int deleteByVectorTypeAndMetadata(String vectorType, String metadataJson) {
+        String sql = "DELETE FROM luck_vector_document WHERE vector_type = ? AND metadata @> ?::jsonb";
+        return jdbcTemplate.update(sql, vectorType, metadataJson);
+    }
+
+    public List<VectorDocumentRow> selectByVectorTypeAndMetadata(String vectorType, String metadataJson) {
+        // 列举无需相似度，填 0 以复用 ROW_MAPPER
+        String sql = "SELECT id, vector, content, metadata, vector_type, 0 AS similarity "
+                + "FROM luck_vector_document "
+                + "WHERE vector_type = ? AND metadata @> ?::jsonb";
+        return jdbcTemplate.query(sql, ROW_MAPPER, vectorType, metadataJson);
+    }
+
+    /**
+     * 统一向量检索
+     *
+     * @param queryVectorStr 查询向量字符串
+     * @param vectorType 知识类型，为 null 表示不按类型过滤
+     * @param metadataJson metadata JSON 过滤条件，为 null 表示不按 metadata 过滤
+     * @param threshold 相似度阈值
+     * @param topK 返回条数
+     * @param idMetaKey metadata 中业务ID字段名，为 null 表示不按ID过滤
+     * @param validIds 生效的业务ID列表
+     * @return 向量文档行列表
+     */
+    public List<VectorDocumentRow> search(String queryVectorStr, String vectorType,
+                                           String metadataJson, double threshold, int topK,
+                                           String idMetaKey, List<String> validIds) {
+        validateMetaKey(idMetaKey);
+
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT id, vector, content, metadata, vector_type, ");
+        sql.append("1 - (vector <=> ?::vector) AS similarity ");
+        sql.append("FROM luck_vector_document ");
+        sql.append("WHERE 1 - (vector <=> ?::vector) >= ? ");
+
+        List<Object> params = new ArrayList<>();
+        params.add(queryVectorStr);
+        params.add(queryVectorStr);
+        params.add(threshold);
+
+        if (vectorType != null && !vectorType.isEmpty()) {
+            sql.append("AND vector_type = ? ");
+            params.add(vectorType);
+        }
+
+        if (metadataJson != null && !metadataJson.isEmpty()) {
+            sql.append("AND metadata @> ?::jsonb ");
+            params.add(metadataJson);
+        }
+
+        appendIdFilter(sql, params, idMetaKey, validIds);
+
+        sql.append("ORDER BY similarity DESC LIMIT ?");
+        params.add(topK);
+
+        return jdbcTemplate.query(sql.toString(), ROW_MAPPER, params.toArray());
+    }
+
+    /**
+     * 全文检索（tsvector + GIN）
+     *
+     * @param queryText    查询原文
+     * @param vectorType   知识类型，为 null 表示不按类型过滤
+     * @param metadataJson metadata JSON 过滤条件，为 null 表示不按 metadata 过滤
+     * @param topK         返回条数
+     * @param idMetaKey    metadata 中业务ID字段名，为 null 表示不按ID过滤
+     * @param validIds     生效的业务ID列表
+     * @return 向量文档行列表（similarity 为 ts_rank）
+     */
+    public List<VectorDocumentRow> searchByFullText(
+            String queryText, String vectorType, String metadataJson, int topK,
+            String idMetaKey, List<String> validIds) {
+        validateMetaKey(idMetaKey);
+        if (queryText == null || queryText.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT id, vector, content, metadata, vector_type, ");
+        sql.append("ts_rank(content_tsv, plainto_tsquery('simple', ?)) AS similarity ");
+        sql.append("FROM luck_vector_document ");
+        sql.append("WHERE content_tsv @@ plainto_tsquery('simple', ?) ");
+
+        List<Object> params = new ArrayList<Object>();
+        params.add(queryText);
+        params.add(queryText);
+
+        if (vectorType != null && !vectorType.isEmpty()) {
+            sql.append("AND vector_type = ? ");
+            params.add(vectorType);
+        }
+        if (metadataJson != null && !metadataJson.isEmpty()) {
+            sql.append("AND metadata @> ?::jsonb ");
+            params.add(metadataJson);
+        }
+        appendIdFilter(sql, params, idMetaKey, validIds);
+
+        sql.append("ORDER BY similarity DESC LIMIT ?");
+        params.add(topK);
+
+        return jdbcTemplate.query(sql.toString(), ROW_MAPPER, params.toArray());
+    }
+
+    /**
+     * 追加业务 ID 的 IN 过滤条件
+     *
+     * @param sql SQL 构建器
+     * @param params 参数列表
+     * @param idMetaKey metadata 中业务ID字段名
+     * @param validIds 生效的业务ID列表
+     */
+    private void appendIdFilter(StringBuilder sql, List<Object> params, String idMetaKey, List<String> validIds) {
+        if (idMetaKey == null || validIds == null || validIds.isEmpty()) {
+            return;
+        }
+        String placeholders = validIds.stream().map(v -> "?").collect(Collectors.joining(","));
+        sql.append("AND metadata->>'").append(idMetaKey).append("' IN (").append(placeholders).append(") ");
+        params.addAll(validIds);
+    }
+
+    /**
+     * 校验 metadata 字段名，防止 SQL 注入
+     *
+     * @param metaKey metadata 字段名，为 null 时跳过校验
+     * @throws IllegalArgumentException 如果字段名非法
+     */
+    private void validateMetaKey(String metaKey) {
+        if (metaKey != null && !metaKey.matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
+            throw new IllegalArgumentException("非法的 metadata 字段名: " + metaKey);
+        }
+    }
+}

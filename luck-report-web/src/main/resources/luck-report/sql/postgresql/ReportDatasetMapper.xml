@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.luck.report.web.modules.dataset.mapper.ReportDatasetMapper">
+
+    <sql id="baseColumns">
+        id, name, type, datasource_id, sql_content, json_content, parameters, fields,
+        description, is_enabled AS enabled, create_by, create_time, update_time, update_by, del_flag
+    </sql>
+
+    <sql id="listWhere">
+        WHERE del_flag = 0
+        <if test="queryDTO != null and queryDTO.name != null and queryDTO.name != ''">
+            AND name = #{queryDTO.name}
+        </if>
+        <if test="queryDTO != null and queryDTO.type != null and queryDTO.type != ''">
+            AND type = #{queryDTO.type}
+        </if>
+        <if test="queryDTO != null and queryDTO.datasourceId != null and queryDTO.datasourceId != ''">
+            AND datasource_id = #{queryDTO.datasourceId}
+        </if>
+        <if test="queryDTO != null and queryDTO.enabled != null">
+            AND is_enabled = CASE WHEN #{queryDTO.enabled} IS TRUE THEN 1 ELSE 0 END
+        </if>
+    </sql>
+
+    <sql id="pageWhere">
+        WHERE del_flag = 0
+        <if test="queryDTO.name != null and queryDTO.name != ''">
+            <bind name="namePattern" value="'%' + queryDTO.name + '%'" />
+            AND name LIKE #{namePattern}
+        </if>
+        <if test="queryDTO.type != null and queryDTO.type != ''">
+            AND type = #{queryDTO.type}
+        </if>
+        <if test="queryDTO.datasourceId != null and queryDTO.datasourceId != ''">
+            AND datasource_id = #{queryDTO.datasourceId}
+        </if>
+        <if test="queryDTO.enabled != null">
+            AND is_enabled = CASE WHEN #{queryDTO.enabled} IS TRUE THEN 1 ELSE 0 END
+        </if>
+    </sql>
+
+    <insert id="insert">
+        INSERT INTO luck_report_dataset (id, name, type, datasource_id, sql_content, json_content,
+                parameters, fields, description, is_enabled, create_by, create_time, update_by, update_time, del_flag)
+        VALUES (#{id}, #{name}, #{type}, #{datasourceId}, #{sqlContent}, #{jsonContent},
+                #{parameters}, #{fields}, #{description}, CASE WHEN #{enabled} IS TRUE THEN 1 ELSE 0 END, #{createBy}, #{createTime}, #{updateBy}, #{updateTime}, #{delFlag})
+    </insert>
+
+    <update id="updateById">
+        UPDATE luck_report_dataset SET name = #{name}, type = #{type}, datasource_id = #{datasourceId},
+                sql_content = #{sqlContent}, json_content = #{jsonContent}, parameters = #{parameters},
+                fields = #{fields}, description = #{description}, is_enabled = CASE WHEN #{enabled} IS TRUE THEN 1 ELSE 0 END, update_time = #{updateTime}, update_by = #{updateBy}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultType="com.luck.report.web.modules.dataset.domain.entity.ReportDataset">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_report_dataset WHERE id = #{id} AND del_flag = 0
+    </select>
+
+    <select id="selectList" resultType="com.luck.report.web.modules.dataset.domain.entity.ReportDataset">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_report_dataset
+        <include refid="listWhere"/>
+        ORDER BY create_time DESC
+    </select>
+
+    <update id="deleteById">
+        UPDATE luck_report_dataset SET del_flag = 1 WHERE id = #{id}
+    </update>
+
+    <update id="updateEnabledById">
+        UPDATE luck_report_dataset SET is_enabled = CASE WHEN #{enabled} IS TRUE THEN 1 ELSE 0 END, update_time = #{updateTime} WHERE id = #{id}
+    </update>
+
+    <select id="countByDatasourceId" resultType="long">
+        SELECT COUNT(*) FROM luck_report_dataset WHERE datasource_id = #{datasourceId} AND del_flag = 0
+    </select>
+
+    <select id="selectPage" resultType="com.luck.report.web.modules.dataset.domain.entity.ReportDataset">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_report_dataset
+        <include refid="pageWhere"/>
+        ORDER BY create_time DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*) FROM luck_report_dataset
+        <include refid="pageWhere"/>
+    </select>
+
+</mapper>
