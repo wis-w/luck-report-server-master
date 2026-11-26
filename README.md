@@ -195,17 +195,3 @@ java -jar luck-report-pub/target/luck-report-pub.jar
 **权限管理**
 
 <img src="https://www.tinyluck.cn:8088/assets/image/luck-report-v2/git/权限管理-1.png" alt="权限管理" style="max-width: 100%; height: auto;"  data-local-src="/images-plus/git/权限管理-1.png" />
-
-## ❤️ 赞助支持
-
-如果觉得本项目对你有帮助，欢迎扫码赞助，你的支持是项目持续维护的动力～
-
-<img src="https://www.tinyluck.cn:8088/assets/image/luck-report-v2/git/support-pay.jpg" alt="赞助二维码" width="200"  data-local-src="/images-plus/git/support-pay.jpg" />
-
-## 💬 沟通交流
-
-想要咨询相关问题、获取前端源码，可联系作者邀请进群。
-
-添加微信时请备注 **【Luck Report】**。
-
-<img src="https://www.tinyluck.cn:8088/assets/image/luck-report-v2/contact/weixin.png" alt="作者微信" width="200"  data-local-src="/images-plus/contact/weixin.png" />
