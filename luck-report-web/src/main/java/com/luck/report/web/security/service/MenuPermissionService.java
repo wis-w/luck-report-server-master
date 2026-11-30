@@ -303,7 +303,10 @@ public class MenuPermissionService {
                     uri, user.getId());
             return false;
         }
-        boolean allowed = keys.contains(menuKey);
+        // 报表管理页与设计器都会加载 provider 元数据，允许拥有任一菜单的用户读取。
+        boolean providerMetadata = uri != null && uri.contains("/designer/load_providers");
+        boolean allowed = keys.contains(menuKey)
+                || (providerMetadata && keys.contains(MENU_REPORT_MANAGE));
         if (!allowed) {
             log.warn("[LuckReport-Permission] 管理接口菜单授权不足: uri={}, menuKey={}, userId={}",
                     uri, menuKey, user.getId());

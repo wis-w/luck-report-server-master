@@ -12,7 +12,7 @@ public final class ReportUrls {
      * 管理端路径段（设计器/管理/配置等，需 admin 角色）。
      */
     private static final String[] MANAGE_URLS = {
-            "/manage", "/designer", "/datasource", "/report_dataset", "/report_datasource",
+            "/welcome", "/manage", "/designer", "/datasource", "/report_dataset", "/report_datasource",
             "/model_config", "/business_knowledge", "/agent_knowledge", "/agent_rule",
             "/agent/trace", "/vector", "/role", "/chat", "/sessions", "/import",
             "/system_console"
@@ -37,7 +37,7 @@ public final class ReportUrls {
      * 控制台 HTML 页面（仅页面本身放行，页面内数据接口仍由拦截器校验）。
      */
     private static final String[] CONSOLE_PAGES = {
-            "/manage", "/designer", "/datasource", "/dataset", "/model_config",
+            "/welcome", "/manage", "/designer", "/datasource", "/dataset", "/model_config",
             "/role", "/business_knowledge", "/agent_knowledge", "/agent_rule",
             "/system_console"
     };

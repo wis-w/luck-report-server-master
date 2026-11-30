@@ -217,7 +217,8 @@
   }
 
   function applyRouteGuard(ctx, user) {
-    if (user.isAdmin) {
+    var rel = relativePath(ctx)
+    if (user.isAdmin || rel === '/welcome') {
       return true
     }
     var items = menuItems(user)
@@ -225,7 +226,6 @@
       showBlockedOverlay('当前账号尚未分配任何菜单权限，请联系系统管理员。')
       return false
     }
-    var rel = relativePath(ctx)
     if (findMenuByPath(items, rel)) {
       return true
     }
@@ -245,7 +245,15 @@
       showBlockedOverlay('当前账号无权访问该页面，且没有其他可访问的菜单。')
       return false
     }
-    location.replace(ctx.baseURL + target)
+    var redirectUrl = ctx.baseURL + target
+    // 预览 HTML 本身受令牌拦截器保护，sessionStorage 不会自动随页面请求发送。
+    if (target.indexOf('/preview') === 0) {
+      var token = safeGetToken()
+      if (token && redirectUrl.indexOf('token=') < 0) {
+        redirectUrl += (redirectUrl.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(token)
+      }
+    }
+    location.replace(redirectUrl)
     return false
   }
 

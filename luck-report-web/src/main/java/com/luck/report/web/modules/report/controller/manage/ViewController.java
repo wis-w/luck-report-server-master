@@ -67,6 +67,7 @@ public class ViewController {
      * 工作台首页入口
      */
     @GetMapping({
+        "/welcome", "/welcome/**",
         "/manage", "/manage/**",
         "/datasource", "/datasource/**",
         "/dataset", "/dataset/**",

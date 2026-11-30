@@ -126,9 +126,13 @@
           }
           if (redirect && redirect.charAt(0) === '/' && redirect.charAt(1) !== '/'
               && redirect.indexOf('\\') < 0 && redirect.indexOf('/login') !== 0) {
+            var redirectPath = redirect.split(/[?#]/)[0].replace(/\/+$/, '')
+            if (redirectPath === (baseURL + '/manage').replace(/\/+$/, '')) {
+              return baseURL + '/welcome'
+            }
             return redirect
           }
-          return baseURL + '/manage'
+          return baseURL + '/welcome'
         }
 
         function setError(message) {
