@@ -35,7 +35,7 @@
         WHERE menu_key = #{menuKey}
     </select>
 
-    <select id="selectMaxSortByParentKey" resultType="int">
+    <select id="selectMaxSortByParentKey" resultType="long">
         SELECT MAX(sort) FROM luck_sys_menu WHERE parent_key = #{parentKey}
     </select>
 

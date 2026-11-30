@@ -44,9 +44,24 @@ public class MenuSchemaMigration implements ApplicationRunner {
         addColumnIfAbsent("target", "VARCHAR(16) NOT NULL DEFAULT '_self' AFTER admin_only");
         logger.debug("[LuckReport-Menu] 开始修复内置菜单元数据");
         fillBuiltInMenuMetadata();
+        removeRetiredMenus();
         logger.debug("[LuckReport-Menu] 内置菜单元数据修复完成，开始回填报表预览菜单");
         reportPreviewMenuService.backfill();
         logger.info("[LuckReport-Menu] 菜单元数据检查完成");
+    }
+
+    private void removeRetiredMenus() {
+        // 这些入口已下线，但旧库可能仍保留菜单和角色授权；启动时一并清理，避免重新出现。
+        String menuKeys = "'model_config', 'agent_rule', 'business_knowledge', 'agent_knowledge', 'ai_group', 'role'";
+        int authorizationCount = jdbcTemplate.update(
+                "DELETE FROM luck_sys_role_menu WHERE menu_id IN "
+                        + "(SELECT id FROM luck_sys_menu WHERE menu_key IN (" + menuKeys + "))");
+        int menuCount = jdbcTemplate.update(
+                "DELETE FROM luck_sys_menu WHERE menu_key IN (" + menuKeys + ")");
+        if (authorizationCount > 0 || menuCount > 0) {
+            logger.info("[LuckReport-Menu] 已移除下线菜单: menus={}, roleMenus={}",
+                    menuCount, authorizationCount);
+        }
     }
 
     private boolean tableExists() {
@@ -76,13 +91,8 @@ public class MenuSchemaMigration implements ApplicationRunner {
                 "UPDATE luck_sys_menu SET parent_key = CASE menu_key "
                         + "WHEN 'report_manage' THEN 'report_group' "
                         + "WHEN 'designer' THEN 'report_group' "
-                        + "WHEN 'role' THEN 'report_group' "
                         + "WHEN 'datasource' THEN 'data_group' "
                         + "WHEN 'dataset' THEN 'data_group' "
-                        + "WHEN 'model_config' THEN 'data_group' "
-                        + "WHEN 'agent_rule' THEN 'ai_group' "
-                        + "WHEN 'business_knowledge' THEN 'ai_group' "
-                        + "WHEN 'agent_knowledge' THEN 'ai_group' "
                         + "WHEN 'system_user' THEN 'system_console' "
                         + "WHEN 'system_role' THEN 'system_console' "
                         + "WHEN 'system_menu' THEN 'system_console' "
@@ -92,11 +102,6 @@ public class MenuSchemaMigration implements ApplicationRunner {
                         + "WHEN 'report_manage' THEN '/manage' "
                         + "WHEN 'datasource' THEN '/datasource' "
                         + "WHEN 'dataset' THEN '/dataset' "
-                        + "WHEN 'model_config' THEN '/model_config' "
-                        + "WHEN 'agent_rule' THEN '/agent_rule' "
-                        + "WHEN 'business_knowledge' THEN '/business_knowledge' "
-                        + "WHEN 'agent_knowledge' THEN '/agent_knowledge' "
-                        + "WHEN 'role' THEN '/role' "
                         + "WHEN 'designer' THEN '/designer' "
                         + "WHEN 'system_console' THEN '/system_console' "
                         + "WHEN 'system_user' THEN '/system_console/users' "
@@ -108,11 +113,6 @@ public class MenuSchemaMigration implements ApplicationRunner {
                         + "WHEN 'report_manage' THEN 'icon-report-manage' "
                         + "WHEN 'datasource' THEN 'icon-datasource-line' "
                         + "WHEN 'dataset' THEN 'icon-dataset-line' "
-                        + "WHEN 'model_config' THEN 'icon-settings' "
-                        + "WHEN 'agent_rule' THEN 'icon-rule' "
-                        + "WHEN 'business_knowledge' THEN 'icon-biz-knowledge' "
-                        + "WHEN 'agent_knowledge' THEN 'icon-report-knowledge' "
-                        + "WHEN 'role' THEN 'icon-lock' "
                         + "WHEN 'designer' THEN 'icon-form-design' "
                         + "WHEN 'system_console' THEN 'icon-settings' "
                         + "WHEN 'system_user' THEN 'icon-report-manage' "
@@ -121,23 +121,15 @@ public class MenuSchemaMigration implements ApplicationRunner {
                         + "ELSE icon END WHERE icon IS NULL OR icon = ''");
         jdbcTemplate.update(
                 "UPDATE luck_sys_menu SET sort = CASE menu_key "
-                        + "WHEN 'datasource' THEN 10 WHEN 'dataset' THEN 20 WHEN 'model_config' THEN 30 "
-                        + "WHEN 'agent_rule' THEN 10 WHEN 'business_knowledge' THEN 20 WHEN 'agent_knowledge' THEN 30 "
-                        + "WHEN 'designer' THEN 20 WHEN 'role' THEN 30 ELSE sort END "
+                        + "WHEN 'datasource' THEN 10 WHEN 'dataset' THEN 20 "
+                        + "WHEN 'designer' THEN 20 ELSE sort END "
                         + "WHERE (menu_key = 'datasource' AND sort = 20) OR (menu_key = 'dataset' AND sort = 30) "
-                        + "OR (menu_key = 'model_config' AND sort = 40) OR (menu_key = 'agent_rule' AND sort = 50) "
-                        + "OR (menu_key = 'business_knowledge' AND sort = 60) OR (menu_key = 'agent_knowledge' AND sort = 70) "
-                        + "OR (menu_key = 'designer' AND sort = 90) OR (menu_key = 'role' AND sort = 80)");
+                        + "OR (menu_key = 'designer' AND sort = 90)");
         jdbcTemplate.update(
                 "UPDATE luck_sys_menu SET icon = CASE menu_key "
                         + "WHEN 'report_manage' THEN 'icon-report-manage' "
                         + "WHEN 'datasource' THEN 'icon-datasource-line' "
                         + "WHEN 'dataset' THEN 'icon-dataset-line' "
-                        + "WHEN 'model_config' THEN 'icon-settings' "
-                        + "WHEN 'agent_rule' THEN 'icon-rule' "
-                        + "WHEN 'business_knowledge' THEN 'icon-biz-knowledge' "
-                        + "WHEN 'agent_knowledge' THEN 'icon-report-knowledge' "
-                        + "WHEN 'role' THEN 'icon-lock' "
                         + "WHEN 'designer' THEN 'icon-form-design' "
                         + "WHEN 'system_user' THEN 'icon-report-manage' "
                         + "WHEN 'system_role' THEN 'icon-lock' "
@@ -148,8 +140,10 @@ public class MenuSchemaMigration implements ApplicationRunner {
                 "INSERT IGNORE INTO luck_sys_menu "
                         + "(id, menu_key, menu_name, parent_key, path, icon, sort, visible, admin_only, target) VALUES "
                         + "('report_group', 'report_group', '报表中心', '', '', 'icon-report-manage', 10, 1, 0, '_self'), "
-                        + "('data_group', 'data_group', '数据与模型', '', '', 'icon-datasource-line', 20, 1, 0, '_self'), "
-                        + "('ai_group', 'ai_group', '智能与知识', '', '', 'icon-rule', 30, 1, 0, '_self')");
+                        + "('business_report_group', 'business_report_group', '业务报表', '', '', 'icon-preview', 20, 1, 0, '_self'), "
+                        + "('data_group', 'data_group', '数据与模型', '', '', 'icon-datasource-line', 30, 1, 0, '_self')");
+        jdbcTemplate.update(
+                "UPDATE luck_sys_menu SET sort = 30 WHERE menu_key = 'data_group' AND sort = 20");
         jdbcTemplate.update(
                 "INSERT IGNORE INTO luck_sys_menu "
                         + "(id, menu_key, menu_name, parent_key, path, icon, sort, visible, admin_only, target) VALUES "

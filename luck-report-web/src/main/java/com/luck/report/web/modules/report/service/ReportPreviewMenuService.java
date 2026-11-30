@@ -34,9 +34,9 @@ public class ReportPreviewMenuService {
 
     public static final String MENU_KEY_PREFIX = "report_preview_";
 
-    private static final String PARENT_KEY = "report_group";
+    private static final String PARENT_KEY = "business_report_group";
 
-    private static final int FIRST_REPORT_SORT = 40;
+    private static final int FIRST_REPORT_SORT = 10;
 
     private final SysMenuMapper menuMapper;
     private final ReportTemplateService reportTemplateService;
@@ -58,12 +58,16 @@ public class ReportPreviewMenuService {
         String menuKey = menuKeyForReport(reportPath);
         SysMenu menu = menuMapper.selectByMenuKey(menuKey);
         boolean creating = menu == null;
+        boolean parentChanged = menu != null && !PARENT_KEY.equals(menu.getParentKey());
         if (creating) {
             menu = new SysMenu();
             menu.setId(UUID.randomUUID().toString().replace("-", ""));
             menu.setMenuKey(menuKey);
-            Integer maxSort = menuMapper.selectMaxSortByParentKey(PARENT_KEY);
-            menu.setSort(maxSort == null ? FIRST_REPORT_SORT : maxSort + 1);
+        }
+        // 历史预览菜单迁入业务报表时重新排序；已在新分组内的菜单保留人工调整的顺序。
+        if (creating || parentChanged) {
+            Long maxSort = menuMapper.selectMaxSortByParentKey(PARENT_KEY);
+            menu.setSort(maxSort == null || maxSort <= 0 ? FIRST_REPORT_SORT : maxSort.intValue() + 1);
         }
         menu.setMenuName(normalizeMenuName(reportName, reportPath));
         menu.setParentKey(PARENT_KEY);

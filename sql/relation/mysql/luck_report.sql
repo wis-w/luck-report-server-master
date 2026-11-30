@@ -339,15 +339,10 @@ INSERT IGNORE INTO `luck_sys_menu` (`id`, `menu_key`, `menu_name`, `parent_key`,
 ('report_group', 'report_group', '报表中心', '', '', 'icon-report-manage', 10, 1, 0, '_self'),
 ('1', 'report_manage', '报表管理', 'report_group', '/manage', 'icon-report-manage', 10, 1, 0, '_self'),
 ('9', 'designer', '报表设计器', 'report_group', '/designer', 'icon-form-design', 20, 1, 0, '_self'),
-('8', 'role', '预览授权', 'report_group', '/role', 'icon-lock', 30, 1, 0, '_self'),
-('data_group', 'data_group', '数据与模型', '', '', 'icon-datasource-line', 20, 1, 0, '_self'),
+('business_report_group', 'business_report_group', '业务报表', '', '', 'icon-preview', 20, 1, 0, '_self'),
+('data_group', 'data_group', '数据与模型', '', '', 'icon-datasource-line', 30, 1, 0, '_self'),
 ('2', 'datasource', '数据源管理', 'data_group', '/datasource', 'icon-datasource-line', 10, 1, 0, '_self'),
 ('3', 'dataset', '数据集管理', 'data_group', '/dataset', 'icon-dataset-line', 20, 1, 0, '_self'),
-('4', 'model_config', '模型管理', 'data_group', '/model_config', 'icon-settings', 30, 1, 0, '_self'),
-('ai_group', 'ai_group', '智能与知识', '', '', 'icon-rule', 30, 1, 0, '_self'),
-('5', 'agent_rule', '智能体规则', 'ai_group', '/agent_rule', 'icon-rule', 10, 1, 0, '_self'),
-('6', 'business_knowledge', '业务知识库', 'ai_group', '/business_knowledge', 'icon-biz-knowledge', 20, 1, 0, '_self'),
-('7', 'agent_knowledge', '报表知识库', 'ai_group', '/agent_knowledge', 'icon-report-knowledge', 30, 1, 0, '_self'),
 ('system_console', 'system_console', '系统管理', '', '/system_console', 'icon-settings', 40, 1, 1, '_self'),
 ('system_user', 'system_user', '用户管理', 'system_console', '/system_console/users', 'icon-report-manage', 10, 1, 1, '_self'),
 ('system_role', 'system_role', '角色管理', 'system_console', '/system_console/roles', 'icon-lock', 20, 1, 1, '_self'),
@@ -364,4 +359,4 @@ INSERT IGNORE INTO `luck_sys_user` (`id`, `create_time`, `update_time`, `del_fla
 INSERT IGNORE INTO `luck_sys_user_role` (`user_id`, `role_id`) VALUES ('1', '1');
 
 INSERT IGNORE INTO `luck_sys_role_menu` (`role_id`, `menu_id`) VALUES
-('1', '1'), ('1', '2'), ('1', '3'), ('1', '4'), ('1', '5'), ('1', '6'), ('1', '7'), ('1', '8'), ('1', '9');
+('1', '1'), ('1', '2'), ('1', '3'), ('1', '9');

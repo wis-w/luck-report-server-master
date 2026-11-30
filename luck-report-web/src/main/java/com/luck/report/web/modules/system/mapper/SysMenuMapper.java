@@ -21,7 +21,7 @@ public interface SysMenuMapper {
 
     SysMenu selectByMenuKey(@Param("menuKey") String menuKey);
 
-    Integer selectMaxSortByParentKey(@Param("parentKey") String parentKey);
+    Long selectMaxSortByParentKey(@Param("parentKey") String parentKey);
 
     int countByMenuKeyExcluding(@Param("menuKey") String menuKey,
                                 @Param("excludeId") String excludeId);
