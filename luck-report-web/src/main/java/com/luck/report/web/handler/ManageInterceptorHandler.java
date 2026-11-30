@@ -1,20 +1,22 @@
 package com.luck.report.web.handler;
 
 import com.luck.report.infra.modules.servlet.provider.ApiRequest;
-import com.luck.report.web.exception.AuthException;
 import com.luck.report.web.config.properties.TokenProperties;
-import com.luck.report.web.security.service.TokenService;
+import com.luck.report.web.exception.AuthException;
+import com.luck.report.web.security.service.MenuPermissionService;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.List;
-
+/**
+ * 管理端菜单权限拦截：按请求 URI 归属的菜单校验当前用户角色授权。
+ */
 @Slf4j
 public class ManageInterceptorHandler {
-    private final TokenService tokenService;
+    private final MenuPermissionService menuPermissionService;
     private final TokenProperties tokenProperties;
 
-    public ManageInterceptorHandler(TokenService tokenService, TokenProperties tokenProperties) {
-        this.tokenService = tokenService;
+    public ManageInterceptorHandler(MenuPermissionService menuPermissionService,
+                                    TokenProperties tokenProperties) {
+        this.menuPermissionService = menuPermissionService;
         this.tokenProperties = tokenProperties;
     }
 
@@ -23,16 +25,9 @@ public class ManageInterceptorHandler {
             return true;
         }
 
-        List<String> userRoles = tokenService.getCurrentUserRoles(apiReq);
-        List<String> adminRoles = tokenProperties.getAdminRoles();
-
-        boolean isAdmin = userRoles != null && adminRoles != null && !adminRoles.isEmpty()
-                && userRoles.stream().anyMatch(adminRoles::contains);
-
-        if (!isAdmin) {
-            log.warn("管理端权限拒绝: userRoles={}, adminRoles={}, uri={}",
-                    userRoles, adminRoles, apiReq.getRequestURI());
-            throw new AuthException("error.auth.notAdmin");
+        if (!menuPermissionService.canAccessManage(apiReq)) {
+            log.warn("管理端菜单权限拒绝: uri={}", apiReq.getRequestURI());
+            throw new AuthException("error.auth.noMenuPermission");
         }
 
         return true;

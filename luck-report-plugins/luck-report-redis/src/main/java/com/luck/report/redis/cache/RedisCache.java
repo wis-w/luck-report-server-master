@@ -3,7 +3,6 @@ package com.luck.report.redis.cache;
 import com.luck.report.infra.modules.cache.service.ReportCache;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.RedisTemplate;
 
 import java.util.Set;
@@ -42,24 +41,11 @@ public class RedisCache implements ReportCache {
     }
 
     /**
-     * 检查 Redis 缓存服务是否可用。
-     *
-     * @return Redis 不可用返回 true，可用返回 false
+     * Redis 缓存 Bean 仅在显式启用后创建；连接异常由具体缓存操作降级处理。
      */
     @Override
     public boolean disabled() {
-        try {
-            RedisConnection connection = redisTemplate.getConnectionFactory().getConnection();
-            try {
-                connection.ping();
-                return false;
-            } finally {
-                connection.close();
-            }
-        } catch (Exception e) {
-            log.error("检查 Redis 连接状态失败", e);
-            return true;
-        }
+        return false;
     }
 
     /**

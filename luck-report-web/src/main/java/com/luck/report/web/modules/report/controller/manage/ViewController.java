@@ -48,6 +48,22 @@ public class ViewController {
     }
 
     /**
+     * 自建登录页入口
+     */
+    @GetMapping({"/login", "/login/**"})
+    public void login(NativeWebRequest webRequest) throws IOException {
+        viewRenderer.render("login", webRequest, servletPrefix);
+    }
+
+    /**
+     * 系统管理控制台入口
+     */
+    @GetMapping({"/system_console", "/system_console/**"})
+    public void systemConsole(NativeWebRequest webRequest) throws IOException {
+        viewRenderer.render("system_console", webRequest, servletPrefix);
+    }
+
+    /**
      * 工作台首页入口
      */
     @GetMapping({

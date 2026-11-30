@@ -20,8 +20,11 @@ spring:
     expire: 7200
 
 luck-report:
-  # 禁用本地缓存，使用 Redis 分布式缓存
-  disableLocalReportCache: true
+  # 默认启用本地缓存，无需 Redis
+  disableLocalReportCache: false
+  # Redis 缓存默认关闭；如需分布式缓存，设为 true 并同时禁用本地缓存
+  redis:
+    enabled: false
   # 缓存默认过期时间（秒），默认 15 分钟
   cacheExpireSeconds: 900
   # 请求前缀
@@ -77,14 +80,21 @@ luck-report:
 
   # ============ 报表 Token 校验 ============
   token:
-    enabled: false
+    enabled: true
     # token header 名称
     header-name: X-Access-Token
     # 是否允许 URL 上传 token（用于 iframe 首次 GET）
     allow-query-token: true
     # 报表管理员角色白名单（命中任一角色的用户可访问 /designer / 角色报表管理 API）
     admin-roles:
-      - admin
+      - ADMIN
+
+  # ============ 自建登录认证（用户/角色/菜单权限） ============
+  system:
+    # JWT 签名密钥，生产环境务必通过环境变量 LUCK_REPORT_JWT_SECRET 覆盖
+    jwt-secret: ${LUCK_REPORT_JWT_SECRET:2009f5b7d504da86004d12f4b898f45c9142f886f937d06d2399f9c3edb699fc}
+    # 登录有效期（小时）
+    token-expire-hours: 12
 
   agent:
     # 日志上报

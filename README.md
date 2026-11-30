@@ -85,11 +85,24 @@ spring:
 
 luck-report:
   servletPrefix: luck-report
-  # 本地体验建议先用内存缓存，避免强依赖 Redis
+  # 默认启用本地缓存，无需 Redis
   disableLocalReportCache: false
-  token:
+  # Redis 分布式缓存默认关闭；启用时需将 disableLocalReportCache 设为 true
+  redis:
     enabled: false
+  # 登录鉴权与菜单权限（默认开启）
+  token:
+    enabled: true
+    admin-roles:
+      - ADMIN
+  system:
+    # JWT 签名密钥，生产环境务必通过环境变量 LUCK_REPORT_JWT_SECRET 覆盖
+    jwt-secret: ${LUCK_REPORT_JWT_SECRET:请替换为至少 32 字节的随机值}
+    # 登录有效期（小时）
+    token-expire-hours: 12
 ```
+
+初始化 SQL 会创建默认管理员 `admin / Admin@123`，首次登录后请立即在「系统管理」中修改密码。
 
 若暂不使用知识库 / 向量检索，可将同文件中的 `luck-report.vector` 整段注释掉，并视情况去掉 `luck-report-pub` 对向量插件的依赖，以免启动时连接向量库失败。
 
@@ -110,9 +123,13 @@ java -jar luck-report-pub/target/luck-report-pub.jar
 
 | 页面 | 地址 |
 |------|------|
+| 登录 | http://localhost:8049/luck-report/login |
 | 管理页 | http://localhost:8049/luck-report/manage |
 | 设计器 | http://localhost:8049/luck-report/designer |
+| 系统管理（用户 / 角色 / 菜单） | http://localhost:8049/luck-report/system_console |
 | 预览 | http://localhost:8049/luck-report/preview?reportPath=db:{报表ID} |
+
+管理页、设计器与各功能模块均需登录；无权限的菜单会被隐藏，直接访问无权页面会被重定向，后端接口同样强制校验。
 
 ## 🗂 目录结构
 

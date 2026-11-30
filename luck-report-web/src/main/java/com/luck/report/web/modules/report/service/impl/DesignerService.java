@@ -164,6 +164,9 @@ public class DesignerService implements ApplicationContextAware {
             throw new ReportDesignException("error.report.fileNull");
         }
         resolveProvider(reportPath).deleteReport(reportPath);
+        // 删除后清理定义缓存和预览缓存，避免本地缓存继续返回已删除报表。
+        ReportDefinitionWrapperCache.removeObject(reportPath);
+        ReportScopedCache.removeObject(reportPath);
     }
 
     /**

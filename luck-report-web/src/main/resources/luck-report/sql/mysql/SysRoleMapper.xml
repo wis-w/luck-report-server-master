@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  系统角色及角色菜单授权数据访问映射。
+  作者：wyg
+  创建时间：2026-11-27
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.luck.report.web.modules.system.mapper.SysRoleMapper">
+
+    <sql id="baseColumns">
+        id, role_code, role_name, is_admin AS admin,
+        create_time, update_time, create_by, update_by, del_flag
+    </sql>
+
+    <select id="selectList" resultType="com.luck.report.web.modules.system.domain.entity.SysRole">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_sys_role
+        WHERE del_flag = 0
+        ORDER BY create_time ASC
+    </select>
+
+    <select id="selectById" resultType="com.luck.report.web.modules.system.domain.entity.SysRole">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_sys_role
+        WHERE id = #{id} AND del_flag = 0
+    </select>
+
+    <select id="selectByRoleCode" resultType="com.luck.report.web.modules.system.domain.entity.SysRole">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_sys_role
+        WHERE role_code = #{roleCode} AND del_flag = 0
+    </select>
+
+    <select id="countByRoleCodeExcluding" resultType="int">
+        SELECT COUNT(*) FROM luck_sys_role
+        WHERE role_code = #{roleCode} AND del_flag = 0
+        <if test="excludeId != null and excludeId != ''">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countOtherAdminRoles" resultType="int">
+        SELECT COUNT(*) FROM luck_sys_role
+        WHERE is_admin = 1 AND del_flag = 0 AND id != #{excludeRoleId}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO luck_sys_role
+            (id, role_code, role_name, is_admin,
+             create_by, create_time, update_by, update_time, del_flag)
+        VALUES
+            (#{id}, #{roleCode}, #{roleName}, #{admin},
+             #{createBy}, #{createTime}, #{updateBy}, #{updateTime}, #{delFlag})
+    </insert>
+
+    <update id="update">
+        UPDATE luck_sys_role
+        SET role_code = #{roleCode},
+            role_name = #{roleName},
+            is_admin = #{admin},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <update id="deleteById">
+        UPDATE luck_sys_role
+        SET role_code = CONCAT(LEFT(role_code, 80), '#deleted#', id),
+            del_flag = 1,
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND del_flag = 0
+    </update>
+
+    <delete id="deleteRoleMenus">
+        DELETE FROM luck_sys_role_menu WHERE role_id = #{roleId}
+    </delete>
+
+    <insert id="insertRoleMenu">
+        INSERT INTO luck_sys_role_menu (role_id, menu_id)
+        VALUES (#{roleId}, #{menuId})
+    </insert>
+
+    <delete id="deleteUserRolesByRoleId">
+        DELETE FROM luck_sys_user_role WHERE role_id = #{roleId}
+    </delete>
+
+    <select id="selectRoleCodesByUserId" resultType="string">
+        SELECT r.role_code
+        FROM luck_sys_role r
+        JOIN luck_sys_user_role ur ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId} AND r.del_flag = 0
+    </select>
+
+    <select id="selectAllRoleMenus" resultType="com.luck.report.web.modules.system.domain.entity.RoleMenuRel">
+        SELECT rm.role_id, rm.menu_id, r.role_code
+        FROM luck_sys_role_menu rm
+        JOIN luck_sys_role r ON r.id = rm.role_id
+        WHERE r.del_flag = 0
+    </select>
+
+</mapper>

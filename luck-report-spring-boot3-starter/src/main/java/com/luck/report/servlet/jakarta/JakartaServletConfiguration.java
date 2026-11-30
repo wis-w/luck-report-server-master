@@ -4,6 +4,7 @@ import com.luck.report.web.modules.report.constant.ReportUrls;
 import com.luck.report.web.modules.role.mapper.ReportRoleMapper;
 import com.luck.report.web.security.service.impl.ReportAccessChecker;
 import com.luck.report.web.config.properties.TokenProperties;
+import com.luck.report.web.security.service.MenuPermissionService;
 import com.luck.report.web.security.service.TokenService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -35,6 +36,10 @@ public class JakartaServletConfiguration implements WebMvcConfigurer {
     @Qualifier("bean.reportRoleMapper")
     private ReportRoleMapper reportRoleMapper;
 
+    @Autowired
+    @Qualifier("bean.menuPermissionService")
+    private MenuPermissionService menuPermissionService;
+
     @Bean("bean.traceIdFilterRegistration")
     public FilterRegistrationBean<JakartaTraceIdFilter> traceIdFilterRegistration() {
         FilterRegistrationBean<JakartaTraceIdFilter> registration = new FilterRegistrationBean<>();
@@ -62,11 +67,14 @@ public class JakartaServletConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(new JakartaTokenInterceptor(tokenService, tokenProperties, reportRoleMapper))
                 .addPathPatterns(ReportUrls.managePathPatterns(prefix))
                 .addPathPatterns(ReportUrls.previewPathPatterns(prefix))
+                .addPathPatterns(ReportUrls.systemPathPatterns(prefix))
                 .addPathPatterns("/" + prefix + "/res/**")
+                .excludePathPatterns(ReportUrls.consolePagePatterns(prefix))
                 .excludePathPatterns("/" + prefix + "/auth/**");
 
-        registry.addInterceptor(new JakartaManageInterceptor(tokenService, tokenProperties))
+        registry.addInterceptor(new JakartaManageInterceptor(menuPermissionService, tokenProperties))
                 .addPathPatterns(ReportUrls.managePathPatterns(prefix))
+                .excludePathPatterns(ReportUrls.consolePagePatterns(prefix))
                 .excludePathPatterns("/" + prefix + "/auth/**")
                 .order(2);
 
@@ -74,5 +82,10 @@ public class JakartaServletConfiguration implements WebMvcConfigurer {
                 .addPathPatterns(ReportUrls.previewPathPatterns(prefix))
                 .excludePathPatterns("/" + prefix + "/auth/**")
                 .order(3);
+
+        registry.addInterceptor(new JakartaSystemAdminInterceptor(menuPermissionService, tokenProperties))
+                .addPathPatterns(ReportUrls.systemPathPatterns(prefix))
+                .excludePathPatterns("/" + prefix + "/system/auth/**")
+                .order(4);
     }
 }

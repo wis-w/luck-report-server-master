@@ -85,8 +85,11 @@ spring:
 
 luck-report:
   servletPrefix: luck-report
-  # Prefer local cache for a first run to avoid a hard Redis dependency
+  # Local cache is enabled by default; Redis is not required
   disableLocalReportCache: false
+  # Redis is opt-in; set disableLocalReportCache to true when enabling it
+  redis:
+    enabled: false
   token:
     enabled: false
 ```

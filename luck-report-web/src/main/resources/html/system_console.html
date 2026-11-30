@@ -1,0 +1,1062 @@
+<!doctype html>
+<!--
+  Luck-Report 系统管理控制台（ViewController#systemConsole 渲染）。
+  作者：wyg
+  创建时间：2026-11-27
+  提供用户 / 角色 / 菜单管理，仅系统管理员可进入。
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>系统管理 · Luck-Report</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: #f5f7fb;
+        color: #1f2937;
+        font-size: 14px;
+      }
+      .sc-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 60px;
+        padding: 0 24px;
+        background: #fff;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      .sc-brand { font-size: 17px; font-weight: 700; color: #2563eb; }
+      .sc-brand span { color: #6b7280; font-weight: 400; font-size: 14px; margin-left: 8px; }
+      .sc-header-right { display: flex; align-items: center; gap: 14px; font-size: 13px; color: #4b5563; }
+      .sc-link { color: #2563eb; text-decoration: none; cursor: pointer; }
+      .sc-link:hover { text-decoration: underline; }
+      .sc-main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 60px; }
+      .sc-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+      .sc-tab {
+        padding: 8px 18px;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        background: #fff;
+        color: #4b5563;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .sc-tab.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+      .sc-panel { display: none; }
+      .sc-panel.active { display: block; }
+      .sc-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+      .sc-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-bottom: 1px solid #f0f1f3;
+        gap: 12px;
+      }
+      .sc-toolbar-title { font-weight: 600; }
+      .sc-toolbar-tip { font-size: 12px; color: #9ca3af; font-weight: 400; margin-left: 8px; }
+      .sc-btn {
+        height: 32px;
+        padding: 0 14px;
+        border-radius: 6px;
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #374151;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .sc-btn:hover { border-color: #9ca3af; }
+      .sc-btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+      .sc-btn.primary:hover { background: #1d4ed8; }
+      .sc-btn.danger { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+      .sc-btn.danger:hover { border-color: #fca5a5; }
+      .sc-btn.link { border: none; background: none; color: #2563eb; padding: 0 6px; height: auto; }
+      .sc-btn.link.danger { color: #dc2626; background: none; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid #f0f1f3; font-size: 13px; vertical-align: middle; }
+      th { background: #fafbfc; color: #6b7280; font-weight: 500; }
+      tr:last-child td { border-bottom: none; }
+      .sc-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; margin: 1px 4px 1px 0; background: #eef2ff; color: #4338ca; }
+      .sc-tag.gray { background: #f3f4f6; color: #6b7280; }
+      .sc-tag.green { background: #ecfdf5; color: #047857; }
+      .sc-tag.red { background: #fef2f2; color: #b91c1c; }
+      .sc-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+      .sc-empty { padding: 28px; text-align: center; color: #9ca3af; }
+      .modal-mask {
+        position: fixed; inset: 0; z-index: 1000;
+        background: rgba(17, 24, 39, 0.45);
+        display: flex; align-items: center; justify-content: center; padding: 20px;
+      }
+      .modal-mask[hidden] { display: none; }
+      .modal {
+        width: 520px; max-width: 100%; max-height: 86vh; overflow: auto;
+        background: #fff; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      }
+      .modal-title { padding: 18px 22px 0; font-size: 16px; font-weight: 600; }
+      .modal-body { padding: 16px 22px 4px; }
+      .modal-footer {
+        display: flex; justify-content: flex-end; gap: 10px;
+        padding: 14px 22px 20px; border-top: 1px solid #f0f1f3; margin-top: 12px;
+      }
+      .form-item { margin-bottom: 14px; }
+      .form-item > label { display: block; margin-bottom: 6px; color: #374151; font-size: 13px; }
+      .form-item input[type="text"], .form-item input[type="password"], .form-item input[type="number"], .form-item select {
+        width: 100%; height: 36px; padding: 0 10px;
+        border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; outline: none;
+        background: #fff; color: #1f2937;
+      }
+      .form-item input:disabled, .form-item select:disabled { background: #f3f4f6; color: #6b7280; cursor: not-allowed; }
+      .form-item input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+      .check-group { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 6px; max-height: 190px; overflow: auto; }
+      .check-group label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #374151; cursor: pointer; }
+      .menu-tree { border: 1px solid #e5e7eb; border-radius: 6px; max-height: 280px; overflow: auto; padding: 6px 0; }
+      .menu-tree-row { display: flex; align-items: center; min-height: 30px; padding-right: 10px; gap: 6px; }
+      .menu-tree-row:hover { background: #f8fafc; }
+      .menu-tree-toggle {
+        flex: 0 0 18px; width: 18px; height: 24px; padding: 0; border: 0;
+        background: transparent; color: #6b7280; cursor: pointer; line-height: 24px;
+      }
+      .menu-tree-toggle:disabled { cursor: not-allowed; color: #d1d5db; }
+      .menu-tree-spacer { flex: 0 0 18px; width: 18px; }
+      .menu-tree-label { display: flex; align-items: center; gap: 6px; min-width: 0; color: #374151; cursor: pointer; }
+      .menu-tree-label input { margin: 0; }
+      .menu-tree-name { font-weight: 600; white-space: nowrap; }
+      .menu-tree-key { color: #9ca3af; font-size: 12px; white-space: nowrap; }
+      .menu-tree-admin { color: #b91c1c; font-size: 12px; white-space: nowrap; }
+      .menu-tree-item.collapsed > .menu-tree-children { display: none; }
+      .form-tip { margin-top: 6px; font-size: 12px; color: #9ca3af; }
+      .toast {
+        position: fixed; left: 50%; top: 24px; transform: translateX(-50%);
+        z-index: 1100; padding: 10px 18px; border-radius: 8px;
+        background: #111827; color: #fff; font-size: 13px; opacity: 0; transition: opacity 0.2s;
+        pointer-events: none;
+      }
+      .toast.show { opacity: 1; }
+      .toast.error { background: #b91c1c; }
+      body.sc-embed { background: transparent; }
+      .sc-embed .sc-header, .sc-embed .sc-tabs { display: none; }
+      .sc-embed .sc-main { max-width: none; padding: 20px; background: transparent; }
+    </style>
+  </head>
+  <body>
+    <div class="sc-header">
+      <div class="sc-brand">Luck-Report <span>系统管理</span></div>
+      <div class="sc-header-right">
+        <span id="current-user"></span>
+        <a class="sc-link" th:href="@{|/${servletPrefix}/manage|}">返回工作台</a>
+        <a class="sc-link" id="logout-link">退出登录</a>
+      </div>
+    </div>
+
+    <div class="sc-main">
+      <div class="sc-tabs">
+        <button class="sc-tab active" data-tab="users">用户管理</button>
+        <button class="sc-tab" data-tab="roles">角色管理</button>
+        <button class="sc-tab" data-tab="menus">菜单管理</button>
+      </div>
+
+      <div class="sc-panel active" id="panel-users">
+        <div class="sc-card">
+          <div class="sc-toolbar">
+            <div class="sc-toolbar-title">用户列表<span class="sc-toolbar-tip">为用户分配角色，角色决定可见菜单</span></div>
+            <button class="sc-btn primary" id="btn-add-user">新增用户</button>
+          </div>
+          <div id="users-container"><div class="sc-empty">加载中…</div></div>
+        </div>
+      </div>
+
+      <div class="sc-panel" id="panel-roles">
+        <div class="sc-card">
+          <div class="sc-toolbar">
+            <div class="sc-toolbar-title">角色列表<span class="sc-toolbar-tip">角色编码与报表预览授权的角色编码一致；至少保留一个系统管理员角色</span></div>
+            <button class="sc-btn primary" id="btn-add-role">新增角色</button>
+          </div>
+          <div id="roles-container"><div class="sc-empty">加载中…</div></div>
+        </div>
+      </div>
+
+      <div class="sc-panel" id="panel-menus">
+        <div class="sc-card">
+          <div class="sc-toolbar">
+            <div class="sc-toolbar-title">菜单管理<span class="sc-toolbar-tip">菜单名称、路径、图标、排序和显示状态均来自数据库；内置模块菜单不允许删除</span></div>
+            <button class="sc-btn primary" id="btn-add-menu">新增菜单</button>
+          </div>
+          <div id="menus-container"><div class="sc-empty">加载中…</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-mask" id="modal-mask" hidden>
+      <div class="modal">
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-body" id="modal-body"></div>
+        <div class="modal-footer">
+          <button class="sc-btn" id="modal-cancel">取消</button>
+          <button class="sc-btn primary" id="modal-ok">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script th:inline="javascript">
+      ;(function () {
+        var baseURL = /*[[${baseURL}]]*/ ''
+        var TOKEN_KEY = 'luck-report-token'
+        var HEADER_NAME = 'X-Access-Token'
+        var pageParams = new URLSearchParams(location.search)
+        var embedded = pageParams.get('embed') === '1'
+        var initialTab = pageParams.get('tab') || 'users'
+        if (embedded) {
+          document.body.classList.add('sc-embed')
+        }
+
+        var state = {
+          currentUser: null,
+          users: [],
+          roles: [],
+          menus: []
+        }
+
+        var els = {
+          users: document.getElementById('users-container'),
+          roles: document.getElementById('roles-container'),
+          menus: document.getElementById('menus-container'),
+          currentUser: document.getElementById('current-user'),
+          modalMask: document.getElementById('modal-mask'),
+          modalTitle: document.getElementById('modal-title'),
+          modalBody: document.getElementById('modal-body'),
+          modalOk: document.getElementById('modal-ok'),
+          modalCancel: document.getElementById('modal-cancel'),
+          toast: document.getElementById('toast')
+        }
+
+        var modalOkHandler = null
+
+        function token() {
+          try {
+            return sessionStorage.getItem(TOKEN_KEY) || ''
+          } catch (e) {
+            return ''
+          }
+        }
+
+        function redirectLogin() {
+          try {
+            sessionStorage.removeItem(TOKEN_KEY)
+          } catch (e) { /* ignore */ }
+          location.replace(baseURL + '/login?redirect=' + encodeURIComponent(location.pathname))
+        }
+
+        function api(path, options) {
+          options = options || {}
+          var headers = {}
+          headers[HEADER_NAME] = token()
+          if (options.body) {
+            headers['Content-Type'] = 'application/json'
+          }
+          return fetch(baseURL + path, {
+            method: options.method || 'GET',
+            headers: headers,
+            body: options.body ? JSON.stringify(options.body) : undefined,
+            credentials: 'same-origin'
+          })
+            .then(function (response) {
+              return response.json().catch(function () {
+                return null
+              })
+            })
+            .then(function (body) {
+              if (!body || body.code !== 0) {
+                throw new Error((body && body.message) || '请求失败')
+              }
+              return body.data
+            })
+        }
+
+        function el(tag, text, className) {
+          var node = document.createElement(tag)
+          if (text !== undefined && text !== null) {
+            node.textContent = String(text)
+          }
+          if (className) {
+            node.className = className
+          }
+          return node
+        }
+
+        function button(text, className, onClick) {
+          var btn = el('button', text, 'sc-btn ' + (className || ''))
+          btn.type = 'button'
+          btn.addEventListener('click', onClick)
+          return btn
+        }
+
+        function toast(message, isError) {
+          els.toast.textContent = message
+          els.toast.className = 'toast show' + (isError ? ' error' : '')
+          clearTimeout(toast.timer)
+          toast.timer = setTimeout(function () {
+            els.toast.className = 'toast'
+          }, 2400)
+        }
+
+        function roleName(roleId) {
+          for (var i = 0; i < state.roles.length; i++) {
+            if (state.roles[i].id === roleId) {
+              return state.roles[i].roleName || state.roles[i].roleCode
+            }
+          }
+          return ''
+        }
+
+        function menuName(menuKey) {
+          if (!menuKey) {
+            return '顶级'
+          }
+          for (var i = 0; i < state.menus.length; i++) {
+            if (state.menus[i].menuKey === menuKey) {
+              return state.menus[i].menuName
+            }
+          }
+          return menuKey
+        }
+
+        function renderUsers() {
+          els.users.innerHTML = ''
+          if (!state.users.length) {
+            els.users.appendChild(el('div', '暂无用户', 'sc-empty'))
+            return
+          }
+          var table = el('table')
+          var thead = el('thead')
+          var headRow = el('tr')
+          ;['用户名', '昵称', '状态', '角色', '创建时间', '操作'].forEach(function (text) {
+            headRow.appendChild(el('th', text))
+          })
+          thead.appendChild(headRow)
+          table.appendChild(thead)
+
+          var tbody = el('tbody')
+          state.users.forEach(function (user) {
+            var tr = el('tr')
+            tr.appendChild(el('td', user.username))
+            tr.appendChild(el('td', user.nickname || '-'))
+
+            var statusTd = el('td')
+            statusTd.appendChild(el('span', user.enabled ? '启用' : '禁用', 'sc-tag ' + (user.enabled ? 'green' : 'red')))
+            tr.appendChild(statusTd)
+
+            var rolesTd = el('td')
+            var roleIds = user.roleIds || []
+            if (!roleIds.length) {
+              rolesTd.appendChild(el('span', '未分配', 'sc-tag gray'))
+            } else {
+              roleIds.forEach(function (roleId) {
+                rolesTd.appendChild(el('span', roleName(roleId) || roleId, 'sc-tag'))
+              })
+            }
+            tr.appendChild(rolesTd)
+            tr.appendChild(el('td', user.createTime || '-'))
+
+            var actions = el('td')
+            var actionWrap = el('div', null, 'sc-actions')
+            actionWrap.appendChild(button('编辑', 'link', function () { openUserDialog(user) }))
+            actionWrap.appendChild(button('重置密码', 'link', function () { resetPassword(user) }))
+            actionWrap.appendChild(button('删除', 'link danger', function () { deleteUser(user) }))
+            actions.appendChild(actionWrap)
+            tr.appendChild(actions)
+            tbody.appendChild(tr)
+          })
+          table.appendChild(tbody)
+          els.users.appendChild(table)
+        }
+
+        function renderRoles() {
+          els.roles.innerHTML = ''
+          if (!state.roles.length) {
+            els.roles.appendChild(el('div', '暂无角色', 'sc-empty'))
+            return
+          }
+          var table = el('table')
+          var thead = el('thead')
+          var headRow = el('tr')
+          ;['角色编码', '角色名称', '系统管理员', '授权菜单', '操作'].forEach(function (text) {
+            headRow.appendChild(el('th', text))
+          })
+          thead.appendChild(headRow)
+          table.appendChild(thead)
+
+          var tbody = el('tbody')
+          state.roles.forEach(function (role) {
+            var tr = el('tr')
+            tr.appendChild(el('td', role.roleCode))
+            tr.appendChild(el('td', role.roleName || '-'))
+            var adminTd = el('td')
+            adminTd.appendChild(el('span', role.admin ? '是' : '否', 'sc-tag ' + (role.admin ? 'green' : 'gray')))
+            tr.appendChild(adminTd)
+            var menuTd = el('td')
+            menuTd.appendChild(el('span', role.admin ? '全部菜单' : ((role.menuIds || []).length + ' 个'), 'sc-tag gray'))
+            tr.appendChild(menuTd)
+
+            var actions = el('td')
+            var actionWrap = el('div', null, 'sc-actions')
+            actionWrap.appendChild(button('编辑', 'link', function () { openRoleDialog(role) }))
+            actionWrap.appendChild(button('删除', 'link danger', function () { deleteRole(role) }))
+            actions.appendChild(actionWrap)
+            tr.appendChild(actions)
+            tbody.appendChild(tr)
+          })
+          table.appendChild(tbody)
+          els.roles.appendChild(table)
+        }
+
+        function renderMenus() {
+          els.menus.innerHTML = ''
+          if (!state.menus.length) {
+            els.menus.appendChild(el('div', '暂无菜单', 'sc-empty'))
+            return
+          }
+          var table = el('table')
+          var thead = el('thead')
+          var headRow = el('tr')
+          ;['排序', '菜单名称', '分组', '菜单编码', '路径', '图标', '显示', '管理员专属', '操作'].forEach(function (text) {
+            headRow.appendChild(el('th', text))
+          })
+          thead.appendChild(headRow)
+          table.appendChild(thead)
+          var tbody = el('tbody')
+          state.menus.forEach(function (menu) {
+            var tr = el('tr')
+            tr.appendChild(el('td', menu.sort == null ? '-' : menu.sort))
+            var nameTd = el('td')
+            nameTd.appendChild(el('span', menu.menuName))
+            if (menu.builtIn) {
+              nameTd.appendChild(el('span', '内置', 'sc-tag gray'))
+            }
+            tr.appendChild(nameTd)
+            tr.appendChild(el('td', menuName(menu.parentKey)))
+            tr.appendChild(el('td', menu.menuKey))
+            tr.appendChild(el('td', menu.path || '-'))
+            tr.appendChild(el('td', menu.icon || '-'))
+            tr.appendChild(el('td', menu.visible === false ? '隐藏' : '显示'))
+            tr.appendChild(el('td', menu.adminOnly ? '是' : '否'))
+
+            var actions = el('td')
+            var actionWrap = el('div', null, 'sc-actions')
+            actionWrap.appendChild(button('编辑', 'link', function () { openMenuDialog(menu) }))
+            if (!menu.builtIn) {
+              actionWrap.appendChild(button('删除', 'link danger', function () { deleteMenu(menu) }))
+            }
+            actions.appendChild(actionWrap)
+            tr.appendChild(actions)
+            tbody.appendChild(tr)
+          })
+          table.appendChild(tbody)
+          els.menus.appendChild(table)
+        }
+
+        function openModal(title, bodyNodes, onOk) {
+          els.modalTitle.textContent = title
+          els.modalBody.innerHTML = ''
+          bodyNodes.forEach(function (node) {
+            els.modalBody.appendChild(node)
+          })
+          modalOkHandler = onOk
+          els.modalMask.hidden = false
+        }
+
+        function closeModal() {
+          els.modalMask.hidden = true
+          modalOkHandler = null
+        }
+
+        function formItem(labelText, input) {
+          var wrap = el('div', null, 'form-item')
+          wrap.appendChild(el('label', labelText))
+          wrap.appendChild(input)
+          return wrap
+        }
+
+        function roleChecks(selectedIds) {
+          var group = el('div', null, 'check-group')
+          var inputs = []
+          state.roles.forEach(function (role) {
+            var label = el('label')
+            var input = document.createElement('input')
+            input.type = 'checkbox'
+            input.value = role.id
+            input.checked = (selectedIds || []).indexOf(role.id) >= 0
+            label.appendChild(input)
+            label.appendChild(document.createTextNode((role.roleName || role.roleCode) + '（' + role.roleCode + '）'))
+            group.appendChild(label)
+            inputs.push(input)
+          })
+          return { node: group, inputs: inputs }
+        }
+
+        function menuChecks(selectedIds, disabled) {
+          var group = el('div', null, 'menu-tree')
+          var inputs = []
+          var selected = selectedIds || []
+          var byKey = Object.create(null)
+          var childrenByParent = Object.create(null)
+          var nodes = Object.create(null)
+          var roots = []
+
+          state.menus.forEach(function (menu) {
+            byKey[menu.menuKey] = menu
+          })
+          state.menus.forEach(function (menu) {
+            var parentKey = menu.parentKey || ''
+            // 先按 parentKey 建索引，再构造父子关系；找不到父节点的菜单按根节点展示，避免菜单丢失。
+            if (parentKey && byKey[parentKey]) {
+              if (!childrenByParent[parentKey]) {
+                childrenByParent[parentKey] = []
+              }
+              childrenByParent[parentKey].push(menu)
+            } else {
+              roots.push(menu)
+            }
+          })
+
+          function setDescendants(node, checked) {
+            // 勾选父菜单时同步全部后代；仅管理员菜单始终由后端管理员角色控制，不参与普通授权。
+            if (!node.menu.adminOnly) {
+              node.input.checked = checked
+            }
+            node.children.forEach(function (child) {
+              setDescendants(child, checked)
+            })
+          }
+
+          function refreshAncestors(node) {
+            var parent = node.parent
+            while (parent) {
+              var selectableChildren = parent.children.filter(function (child) {
+                return !child.menu.adminOnly
+              })
+              if (selectableChildren.length && !parent.menu.adminOnly) {
+                var checkedCount = selectableChildren.filter(function (child) {
+                  return child.input.checked
+                }).length
+                // 子菜单全选时父菜单全选，部分选择时展示半选状态。
+                parent.input.checked = checkedCount === selectableChildren.length
+                parent.input.indeterminate = checkedCount > 0 && checkedCount < selectableChildren.length
+              }
+              parent = parent.parent
+            }
+          }
+
+          function renderNode(menu, parent, depth, container) {
+            var childMenus = childrenByParent[menu.menuKey] || []
+            var item = el('div', null, 'menu-tree-item expanded')
+            item.setAttribute('role', 'treeitem')
+            if (childMenus.length) {
+              item.setAttribute('aria-expanded', 'true')
+            }
+
+            var row = el('div', null, 'menu-tree-row')
+            row.style.paddingLeft = (8 + depth * 22) + 'px'
+            var childrenContainer = null
+            if (childMenus.length) {
+              var toggle = el('button', '▾', 'menu-tree-toggle')
+              toggle.type = 'button'
+              toggle.disabled = !!disabled
+              toggle.title = '收起「' + menu.menuName + '」'
+              toggle.setAttribute('aria-label', toggle.title)
+              toggle.setAttribute('aria-expanded', 'true')
+              toggle.addEventListener('click', function () {
+                var collapsed = item.classList.toggle('collapsed')
+                childrenContainer.hidden = collapsed
+                toggle.textContent = collapsed ? '▸' : '▾'
+                toggle.title = (collapsed ? '展开「' : '收起「') + menu.menuName + '」'
+                toggle.setAttribute('aria-label', toggle.title)
+                toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
+                item.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
+              })
+              row.appendChild(toggle)
+              childrenContainer = el('div', null, 'menu-tree-children')
+              childrenContainer.setAttribute('role', 'group')
+            } else {
+              row.appendChild(el('span', null, 'menu-tree-spacer'))
+            }
+
+            var input = document.createElement('input')
+            input.type = 'checkbox'
+            input.value = menu.id
+            input.setAttribute('data-admin-only', menu.adminOnly ? 'true' : 'false')
+            input.checked = !menu.adminOnly && selected.indexOf(menu.id) >= 0
+            input.disabled = !!disabled || !!menu.adminOnly
+            var label = el('label', null, 'menu-tree-label')
+            label.appendChild(input)
+            label.appendChild(el('span', menu.menuName, 'menu-tree-name'))
+            label.appendChild(el('span', '（' + menu.menuKey + '）', 'menu-tree-key'))
+            if (menu.adminOnly) {
+              label.appendChild(el('span', '仅管理员', 'menu-tree-admin'))
+            }
+            row.appendChild(label)
+            item.appendChild(row)
+
+            var node = { menu: menu, input: input, parent: parent, children: [] }
+            nodes[menu.id] = node
+            inputs.push(input)
+            if (parent) {
+              parent.children.push(node)
+            }
+            input.addEventListener('change', function () {
+              if (menu.adminOnly || input.disabled) {
+                return
+              }
+              setDescendants(node, input.checked)
+              refreshAncestors(node)
+            })
+
+            if (childMenus.length) {
+              // 子节点必须挂到当前节点的 childrenContainer，才能保持树层级而不是全部变成根级兄弟节点。
+              childMenus.forEach(function (child) {
+                renderNode(child, node, depth + 1, childrenContainer)
+              })
+              item.appendChild(childrenContainer)
+            }
+            container.appendChild(item)
+            return node
+          }
+
+          roots.forEach(function (menu) {
+            renderNode(menu, null, 0, group)
+          })
+          selected.forEach(function (id) {
+            if (nodes[id]) {
+              refreshAncestors(nodes[id])
+            }
+          })
+          group.setAttribute('role', 'tree')
+          return { node: group, inputs: inputs }
+        }
+
+        function checkedValues(inputs) {
+          return inputs.filter(function (input) {
+            return input.checked
+          }).map(function (input) {
+            return input.value
+          })
+        }
+
+        function openUserDialog(user) {
+          var editing = !!user
+          var usernameInput = document.createElement('input')
+          usernameInput.type = 'text'
+          usernameInput.value = editing ? user.username : ''
+          usernameInput.maxLength = 64
+
+          var nicknameInput = document.createElement('input')
+          nicknameInput.type = 'text'
+          nicknameInput.value = editing ? (user.nickname || '') : ''
+          nicknameInput.maxLength = 64
+
+          var passwordInput = document.createElement('input')
+          passwordInput.type = 'password'
+          passwordInput.maxLength = 128
+          passwordInput.placeholder = '至少 6 位'
+
+          var enabledInput = document.createElement('input')
+          enabledInput.type = 'checkbox'
+          enabledInput.checked = editing ? !!user.enabled : true
+          var enabledLabel = el('label')
+          enabledLabel.appendChild(enabledInput)
+          enabledLabel.appendChild(document.createTextNode(' 启用该账号'))
+          enabledLabel.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;'
+
+          var roleGroup = roleChecks(editing ? (user.roleIds || []) : [])
+
+          var nodes = [
+            formItem('用户名', usernameInput),
+            formItem('昵称', nicknameInput)
+          ]
+          if (!editing) {
+            nodes.push(formItem('登录密码', passwordInput))
+          }
+          var enabledItem = el('div', null, 'form-item')
+          enabledItem.appendChild(enabledLabel)
+          nodes.push(enabledItem)
+          nodes.push(formItem('分配角色', roleGroup.node))
+          if (editing) {
+            var tip = el('div', '修改密码请使用列表中的「重置密码」操作', 'form-tip')
+            nodes.push(tip)
+          }
+
+          openModal(editing ? '编辑用户' : '新增用户', nodes, function () {
+            var payload = {
+              id: editing ? user.id : null,
+              username: usernameInput.value.trim(),
+              nickname: nicknameInput.value.trim(),
+              enabled: enabledInput.checked,
+              roleIds: checkedValues(roleGroup.inputs)
+            }
+            if (!editing) {
+              payload.password = passwordInput.value
+            }
+            return api('/system/user/save', { method: 'POST', body: payload })
+              .then(function () {
+                closeModal()
+                toast(editing ? '用户已保存' : '用户已创建')
+                return loadUsers()
+              })
+          })
+        }
+
+        function openRoleDialog(role) {
+          var editing = !!role
+          var codeInput = document.createElement('input')
+          codeInput.type = 'text'
+          codeInput.value = editing ? role.roleCode : ''
+          codeInput.maxLength = 64
+          codeInput.placeholder = '如 REPORT_VIEWER'
+
+          var nameInput = document.createElement('input')
+          nameInput.type = 'text'
+          nameInput.value = editing ? (role.roleName || '') : ''
+          nameInput.maxLength = 64
+
+          var adminInput = document.createElement('input')
+          adminInput.type = 'checkbox'
+          adminInput.checked = editing ? !!role.admin : false
+          var adminLabel = el('label')
+          adminLabel.appendChild(adminInput)
+          adminLabel.appendChild(document.createTextNode(' 系统管理员（拥有全部菜单与系统管理权限）'))
+          adminLabel.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;'
+
+          var menuGroup = menuChecks(editing ? (role.menuIds || []) : [], adminInput.checked)
+          adminInput.addEventListener('change', function () {
+            menuGroup.inputs.forEach(function (input) {
+              // 管理员拥有全部权限，无需再维护菜单授权；admin_only 菜单则始终禁止分配给普通角色。
+              input.disabled = adminInput.checked || input.getAttribute('data-admin-only') === 'true'
+            })
+            menuGroup.node.querySelectorAll('.menu-tree-toggle').forEach(function (toggle) {
+              toggle.disabled = adminInput.checked
+            })
+          })
+
+          var nodes = [
+            formItem('角色编码', codeInput),
+            formItem('角色名称', nameInput)
+          ]
+          var adminItem = el('div', null, 'form-item')
+          adminItem.appendChild(adminLabel)
+          nodes.push(adminItem)
+          nodes.push(formItem('授权菜单', menuGroup.node))
+
+          openModal(editing ? '编辑角色' : '新增角色', nodes, function () {
+            var payload = {
+              id: editing ? role.id : null,
+              roleCode: codeInput.value.trim(),
+              roleName: nameInput.value.trim(),
+              admin: adminInput.checked,
+              menuIds: adminInput.checked ? [] : checkedValues(menuGroup.inputs)
+            }
+            return api('/system/role/save', { method: 'POST', body: payload })
+              .then(function () {
+                closeModal()
+                toast(editing ? '角色已保存' : '角色已创建')
+                return loadAll()
+              })
+          })
+        }
+
+        function openMenuDialog(menu) {
+          var editing = !!menu
+          var keyInput = document.createElement('input')
+          keyInput.type = 'text'
+          keyInput.value = editing ? menu.menuKey : ''
+          keyInput.maxLength = 64
+          keyInput.placeholder = '如 custom_report'
+          keyInput.disabled = editing
+
+          var nameInput = document.createElement('input')
+          nameInput.type = 'text'
+          nameInput.value = editing ? (menu.menuName || '') : ''
+          nameInput.maxLength = 128
+
+          var parentSelect = document.createElement('select')
+          var topOption = document.createElement('option')
+          topOption.value = ''
+          topOption.textContent = '顶级菜单 / 菜单分组'
+          parentSelect.appendChild(topOption)
+          state.menus.forEach(function (candidate) {
+            if (editing && candidate.menuKey === menu.menuKey) {
+              return
+            }
+            var option = document.createElement('option')
+            option.value = candidate.menuKey
+            option.textContent = candidate.menuName + '（' + candidate.menuKey + '）'
+            parentSelect.appendChild(option)
+          })
+          parentSelect.value = editing ? (menu.parentKey || '') : ''
+
+          var pathInput = document.createElement('input')
+          pathInput.type = 'text'
+          pathInput.value = editing ? (menu.path || '') : ''
+          pathInput.maxLength = 255
+          pathInput.placeholder = '/manage 或 https://example.com'
+
+          var iconInput = document.createElement('input')
+          iconInput.type = 'text'
+          iconInput.value = editing ? (menu.icon || '') : 'icon-menu'
+          iconInput.maxLength = 64
+          iconInput.placeholder = 'icon-report-manage'
+
+          var sortInput = document.createElement('input')
+          sortInput.type = 'number'
+          sortInput.value = editing && menu.sort != null ? menu.sort : 0
+          sortInput.step = '1'
+
+          var targetInput = document.createElement('input')
+          targetInput.type = 'text'
+          targetInput.value = editing ? (menu.target || '_self') : '_self'
+          targetInput.maxLength = 16
+          targetInput.placeholder = '_self 或 _blank'
+          if (editing && menu.builtIn) {
+            pathInput.disabled = true
+            targetInput.disabled = true
+          }
+
+          var visibleInput = document.createElement('input')
+          visibleInput.type = 'checkbox'
+          visibleInput.checked = editing ? menu.visible !== false : true
+          var visibleLabel = el('label')
+          visibleLabel.appendChild(visibleInput)
+          visibleLabel.appendChild(document.createTextNode(' 在左侧菜单显示'))
+          visibleLabel.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;'
+
+          var adminOnlyInput = document.createElement('input')
+          adminOnlyInput.type = 'checkbox'
+          adminOnlyInput.checked = editing ? !!menu.adminOnly : false
+          var adminOnlyLabel = el('label')
+          adminOnlyLabel.appendChild(adminOnlyInput)
+          adminOnlyLabel.appendChild(document.createTextNode(' 仅系统管理员可见'))
+          adminOnlyLabel.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;'
+
+          var visibleItem = el('div', null, 'form-item')
+          visibleItem.appendChild(visibleLabel)
+          var adminOnlyItem = el('div', null, 'form-item')
+          adminOnlyItem.appendChild(adminOnlyLabel)
+
+          var nodes = [
+            formItem('菜单编码', keyInput),
+            formItem('菜单名称', nameInput),
+            formItem('上级菜单', parentSelect),
+            formItem('菜单路径', pathInput),
+            formItem('图标类名', iconInput),
+            formItem('排序', sortInput),
+            formItem('打开方式', targetInput),
+            visibleItem,
+            adminOnlyItem
+          ]
+          var tip = el('div', '路径留空表示菜单分组；站内路径需与系统已有路由一致，外部链接请填写完整的 http(s) 地址。菜单编码是权限标识，内置菜单的路径和打开方式不可修改。', 'form-tip')
+          nodes.push(tip)
+
+          openModal(editing ? '编辑菜单' : '新增菜单', nodes, function () {
+            var payload = {
+              id: editing ? menu.id : null,
+              menuKey: keyInput.value.trim(),
+              menuName: nameInput.value.trim(),
+              parentKey: parentSelect.value,
+              path: pathInput.value.trim(),
+              icon: iconInput.value.trim(),
+              sort: Number(sortInput.value),
+              visible: visibleInput.checked,
+              adminOnly: adminOnlyInput.checked,
+              target: targetInput.value.trim()
+            }
+            return api('/system/menu/save', { method: 'POST', body: payload })
+              .then(function () {
+                closeModal()
+                toast(editing ? '菜单已保存' : '菜单已创建')
+                return loadAll()
+              })
+          })
+        }
+
+        function deleteMenu(menu) {
+          if (!window.confirm('确定删除菜单「' + menu.menuName + '」？删除后对应角色授权也会移除。')) {
+            return
+          }
+          api('/system/menu/' + encodeURIComponent(menu.id), { method: 'DELETE' })
+            .then(function () {
+              toast('菜单已删除')
+              return loadAll()
+            })
+            .catch(function (error) {
+              toast(error.message, true)
+            })
+        }
+
+        function resetPassword(user) {
+          var password = window.prompt('请输入「' + user.username + '」的新密码（至少 6 位）')
+          if (password === null) {
+            return
+          }
+          if (password.length < 6) {
+            toast('密码长度不能少于 6 位', true)
+            return
+          }
+          api('/system/user/password', { method: 'PUT', body: { userId: user.id, password: password } })
+            .then(function () {
+              toast('密码已重置')
+            })
+            .catch(function (error) {
+              toast(error.message, true)
+            })
+        }
+
+        function deleteUser(user) {
+          if (!window.confirm('确定删除用户「' + user.username + '」？')) {
+            return
+          }
+          api('/system/user/' + encodeURIComponent(user.id), { method: 'DELETE' })
+            .then(function () {
+              toast('用户已删除')
+              return loadUsers()
+            })
+            .catch(function (error) {
+              toast(error.message, true)
+            })
+        }
+
+        function deleteRole(role) {
+          if (!window.confirm('确定删除角色「' + (role.roleName || role.roleCode) + '」？删除后已分配该角色的用户将失去对应权限。')) {
+            return
+          }
+          api('/system/role/' + encodeURIComponent(role.id), { method: 'DELETE' })
+            .then(function () {
+              toast('角色已删除')
+              return loadAll()
+            })
+            .catch(function (error) {
+              toast(error.message, true)
+            })
+        }
+
+        function loadUsers() {
+          return api('/system/user/list').then(function (data) {
+            state.users = data || []
+            renderUsers()
+          })
+        }
+
+        function loadRoles() {
+          return api('/system/role/list').then(function (data) {
+            state.roles = data || []
+            renderRoles()
+            if (state.users.length) {
+              renderUsers()
+            }
+          })
+        }
+
+        function loadMenus() {
+          return api('/system/menu/list').then(function (data) {
+            state.menus = data || []
+            renderMenus()
+          })
+        }
+
+        function loadAll() {
+          return Promise.all([loadUsers(), loadRoles(), loadMenus()])
+        }
+
+        function switchTab(name) {
+          var tabs = document.querySelectorAll('.sc-tab')
+          for (var i = 0; i < tabs.length; i++) {
+            tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === name)
+          }
+          var panels = document.querySelectorAll('.sc-panel')
+          for (var j = 0; j < panels.length; j++) {
+            panels[j].classList.toggle('active', panels[j].id === 'panel-' + name)
+          }
+        }
+
+        document.querySelectorAll('.sc-tab').forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            switchTab(tab.getAttribute('data-tab'))
+          })
+        })
+        if (['users', 'roles', 'menus'].indexOf(initialTab) >= 0) {
+          switchTab(initialTab)
+        }
+
+        document.getElementById('btn-add-user').addEventListener('click', function () {
+          openUserDialog(null)
+        })
+        document.getElementById('btn-add-role').addEventListener('click', function () {
+          openRoleDialog(null)
+        })
+        document.getElementById('btn-add-menu').addEventListener('click', function () {
+          openMenuDialog(null)
+        })
+        els.modalCancel.addEventListener('click', closeModal)
+        els.modalMask.addEventListener('click', function (event) {
+          if (event.target === els.modalMask) {
+            closeModal()
+          }
+        })
+        els.modalOk.addEventListener('click', function () {
+          if (!modalOkHandler) {
+            return
+          }
+          els.modalOk.disabled = true
+          Promise.resolve()
+            .then(modalOkHandler)
+            .catch(function (error) {
+              toast(error.message || '操作失败', true)
+            })
+            .then(function () {
+              els.modalOk.disabled = false
+            })
+        })
+
+        document.getElementById('logout-link').addEventListener('click', function () {
+          var headers = {}
+          headers[HEADER_NAME] = token()
+          fetch(baseURL + '/system/auth/logout', { method: 'POST', headers: headers, credentials: 'same-origin' })
+            .catch(function () { /* 无状态令牌 */ })
+            .then(function () {
+              redirectLogin()
+            })
+        })
+
+        function init() {
+          if (!token()) {
+            redirectLogin()
+            return
+          }
+          api('/system/auth/me')
+            .then(function (user) {
+              if (!user || !user.isAdmin) {
+                window.alert('仅系统管理员可访问系统管理')
+                location.replace(baseURL + '/manage')
+                return null
+              }
+              state.currentUser = user
+              els.currentUser.textContent = (user.nickname || user.username) + '（' + user.username + '）'
+              return loadAll()
+            })
+            .catch(function (error) {
+              if (String(error.message || '').indexOf('令牌') >= 0) {
+                redirectLogin()
+                return
+              }
+              toast(error.message || '加载失败', true)
+            })
+        }
+
+        init()
+      })()
+    </script>
+  </body>
+</html>

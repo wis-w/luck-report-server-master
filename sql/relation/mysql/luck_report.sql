@@ -254,3 +254,114 @@ CREATE TABLE IF NOT EXISTS `luck_report_dataset` (
     INDEX `idx_pd_datasource_id` (`datasource_id`),
     INDEX `idx_enabled` (`is_enabled`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='公共数据集表';
+
+-- =============================================
+-- 系统用户 / 角色 / 菜单权限（自建认证）
+-- =============================================
+
+-- -------------------------------------------
+-- 系统用户表
+-- -------------------------------------------
+CREATE TABLE IF NOT EXISTS `luck_sys_user` (
+    `id` varchar(32) NOT NULL COMMENT '主键ID',
+    `create_by` varchar(128) COMMENT '创建人',
+    `create_time` datetime COMMENT '创建时间',
+    `update_by` varchar(128) COMMENT '更新人',
+    `update_time` datetime COMMENT '更新时间',
+    `del_flag` tinyint NOT NULL COMMENT '删除标志：0-未删除，1-已删除',
+    `username` varchar(64) NOT NULL COMMENT '登录用户名',
+    `password` varchar(255) NOT NULL COMMENT '密码（PBKDF2 哈希）',
+    `nickname` varchar(128) COMMENT '昵称',
+    `is_enabled` tinyint NOT NULL COMMENT '是否启用：0-禁用，1-启用',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_user_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统用户表';
+
+-- -------------------------------------------
+-- 系统角色表
+-- -------------------------------------------
+CREATE TABLE IF NOT EXISTS `luck_sys_role` (
+    `id` varchar(32) NOT NULL COMMENT '主键ID',
+    `create_by` varchar(128) COMMENT '创建人',
+    `create_time` datetime COMMENT '创建时间',
+    `update_by` varchar(128) COMMENT '更新人',
+    `update_time` datetime COMMENT '更新时间',
+    `del_flag` tinyint NOT NULL COMMENT '删除标志：0-未删除，1-已删除',
+    `role_code` varchar(128) NOT NULL COMMENT '角色编码（与 luck_report_role.role_code 对应）',
+    `role_name` varchar(128) NOT NULL COMMENT '角色名称',
+    `is_admin` tinyint NOT NULL COMMENT '是否系统管理员（拥有全部菜单）：0-否，1-是',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_role_code` (`role_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统角色表';
+
+-- -------------------------------------------
+-- 用户角色关系表
+-- -------------------------------------------
+CREATE TABLE IF NOT EXISTS `luck_sys_user_role` (
+    `user_id` varchar(32) NOT NULL COMMENT '用户ID',
+    `role_id` varchar(32) NOT NULL COMMENT '角色ID',
+    PRIMARY KEY (`user_id`, `role_id`),
+    KEY `idx_sys_user_role_role` (`role_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户角色关系表';
+
+-- -------------------------------------------
+-- 系统菜单表（与前端固定模块一一对应）
+-- -------------------------------------------
+CREATE TABLE IF NOT EXISTS `luck_sys_menu` (
+    `id` varchar(32) NOT NULL COMMENT '主键ID',
+    `menu_key` varchar(64) NOT NULL COMMENT '菜单编码（对应后端功能模块）',
+    `menu_name` varchar(128) NOT NULL COMMENT '菜单名称',
+    `parent_key` varchar(64) NOT NULL DEFAULT '' COMMENT '父菜单编码；为空表示顶级菜单或菜单分组',
+    `path` varchar(255) NOT NULL DEFAULT '' COMMENT '菜单路径：站内路由或 http(s) 外部链接；分组菜单可为空',
+    `icon` varchar(64) NOT NULL DEFAULT 'icon-menu' COMMENT '图标类名（不含 iconfont 前缀）',
+    `sort` int NOT NULL COMMENT '排序',
+    `visible` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否在侧栏显示',
+    `admin_only` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否仅系统管理员可见',
+    `target` varchar(16) NOT NULL DEFAULT '_self' COMMENT '打开方式：_self / _blank',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_menu_key` (`menu_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统菜单表';
+
+-- -------------------------------------------
+-- 角色菜单授权表
+-- -------------------------------------------
+CREATE TABLE IF NOT EXISTS `luck_sys_role_menu` (
+    `role_id` varchar(32) NOT NULL COMMENT '角色ID',
+    `menu_id` varchar(32) NOT NULL COMMENT '菜单ID',
+    PRIMARY KEY (`role_id`, `menu_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='角色菜单授权表';
+
+-- -------------------------------------------
+-- 初始数据
+-- 默认管理员：admin / Admin@123（首次登录后请立即修改密码）
+-- -------------------------------------------
+INSERT IGNORE INTO `luck_sys_menu` (`id`, `menu_key`, `menu_name`, `parent_key`, `path`, `icon`, `sort`, `visible`, `admin_only`, `target`) VALUES
+('report_group', 'report_group', '报表中心', '', '', 'icon-report-manage', 10, 1, 0, '_self'),
+('1', 'report_manage', '报表管理', 'report_group', '/manage', 'icon-report-manage', 10, 1, 0, '_self'),
+('9', 'designer', '报表设计器', 'report_group', '/designer', 'icon-form-design', 20, 1, 0, '_self'),
+('8', 'role', '预览授权', 'report_group', '/role', 'icon-lock', 30, 1, 0, '_self'),
+('data_group', 'data_group', '数据与模型', '', '', 'icon-datasource-line', 20, 1, 0, '_self'),
+('2', 'datasource', '数据源管理', 'data_group', '/datasource', 'icon-datasource-line', 10, 1, 0, '_self'),
+('3', 'dataset', '数据集管理', 'data_group', '/dataset', 'icon-dataset-line', 20, 1, 0, '_self'),
+('4', 'model_config', '模型管理', 'data_group', '/model_config', 'icon-settings', 30, 1, 0, '_self'),
+('ai_group', 'ai_group', '智能与知识', '', '', 'icon-rule', 30, 1, 0, '_self'),
+('5', 'agent_rule', '智能体规则', 'ai_group', '/agent_rule', 'icon-rule', 10, 1, 0, '_self'),
+('6', 'business_knowledge', '业务知识库', 'ai_group', '/business_knowledge', 'icon-biz-knowledge', 20, 1, 0, '_self'),
+('7', 'agent_knowledge', '报表知识库', 'ai_group', '/agent_knowledge', 'icon-report-knowledge', 30, 1, 0, '_self'),
+('system_console', 'system_console', '系统管理', '', '/system_console', 'icon-settings', 40, 1, 1, '_self'),
+('system_user', 'system_user', '用户管理', 'system_console', '/system_console/users', 'icon-report-manage', 10, 1, 1, '_self'),
+('system_role', 'system_role', '角色管理', 'system_console', '/system_console/roles', 'icon-lock', 20, 1, 1, '_self'),
+('system_menu', 'system_menu', '菜单管理', 'system_console', '/system_console/menus', 'icon-settings', 30, 1, 1, '_self');
+
+INSERT IGNORE INTO `luck_sys_role` (`id`, `create_time`, `update_time`, `del_flag`, `role_code`, `role_name`, `is_admin`) VALUES
+('1', NOW(), NOW(), 0, 'ADMIN', '系统管理员', 1);
+
+INSERT IGNORE INTO `luck_sys_user` (`id`, `create_time`, `update_time`, `del_flag`, `username`, `password`, `nickname`, `is_enabled`) VALUES
+('1', NOW(), NOW(), 0, 'admin',
+ 'pbkdf2$120000$b496b7b11f5aa4c34f0788e8e1e5340f$24fc264d7fb4f8a27f42cdb31fd49c93d1caae601471f9b276e743d059f53c16',
+ '超级管理员', 1);
+
+INSERT IGNORE INTO `luck_sys_user_role` (`user_id`, `role_id`) VALUES ('1', '1');
+
+INSERT IGNORE INTO `luck_sys_role_menu` (`role_id`, `menu_id`) VALUES
+('1', '1'), ('1', '2'), ('1', '3'), ('1', '4'), ('1', '5'), ('1', '6'), ('1', '7'), ('1', '8'), ('1', '9');

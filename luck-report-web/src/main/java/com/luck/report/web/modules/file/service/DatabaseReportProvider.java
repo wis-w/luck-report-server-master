@@ -1,6 +1,7 @@
 package com.luck.report.web.modules.file.service;
 
 import com.luck.report.web.modules.file.domain.entity.ReportTemplate;
+import com.luck.report.web.modules.report.service.ReportPreviewMenuService;
 import com.luck.report.web.common.domain.vo.PageResultVO;
 import com.luck.report.web.utils.ReportIdXmlUtils;
 import com.luck.report.core.exception.ReportException;
@@ -13,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -38,6 +40,9 @@ public class DatabaseReportProvider implements ReportProvider {
     @Qualifier("bean.reportTemplateService")
     private final ReportTemplateService luckReportFileService;
 
+    @Qualifier("bean.reportPreviewMenuService")
+    private final ReportPreviewMenuService reportPreviewMenuService;
+
     /**
      * 去除 PREFIX 前缀，返回纯 id
      */
@@ -60,12 +65,14 @@ public class DatabaseReportProvider implements ReportProvider {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteReport(String reportPath) {
         String id = sliceId(reportPath);
         boolean ok = luckReportFileService.removeById(id);
         if (!ok) {
             log.warn("Delete report file failed, id={}", id);
         }
+        reportPreviewMenuService.delete(PREFIX + id);
     }
 
     @Override
@@ -107,6 +114,7 @@ public class DatabaseReportProvider implements ReportProvider {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public ReportFile saveReport(String title, String reportPath, String content) {
         String id = sliceId(reportPath);
         title = title == null ? StringUtils.EMPTY : title.trim();
@@ -114,6 +122,7 @@ public class DatabaseReportProvider implements ReportProvider {
         content = content == null ? StringUtils.EMPTY : content;
         content = ReportJdbcPasswordXmlUtils.encryptJdbcPasswords(content);
 
+        ReportFile savedFile;
         if (StringUtils.isNotBlank(id)) {
             // 含已软删：同 reportId 再导入/保存时恢复已删数据，避免主键冲突
             ReportTemplate existing = luckReportFileService.getByIdIgnoreDelFlag(id);
@@ -127,27 +136,40 @@ public class DatabaseReportProvider implements ReportProvider {
                     existing.setDelFlag(0);
                 }
                 ReportTemplate updated = luckReportFileService.update(existing);
-                return buildReportFile(title, updated, now);
-            }
-            if (ReportIdXmlUtils.isSnowflakeId(id)) {
+                savedFile = buildReportFile(title, updated, now);
+            } else if (ReportIdXmlUtils.isSnowflakeId(id)) {
                 ReportTemplate entity = new ReportTemplate();
                 entity.setId(id);
                 entity.setTitle(title);
                 entity.setTemplate(ReportIdXmlUtils.ensureReportId(content, id));
                 ReportTemplate saved = luckReportFileService.save(entity);
-                return buildReportFile(title, saved, now);
+                savedFile = buildReportFile(title, saved, now);
+            } else {
+                ReportTemplate entity = new ReportTemplate();
+                entity.setTitle(title);
+                entity.setTemplate(content);
+                ReportTemplate saved = luckReportFileService.save(entity);
+                String synced = ReportIdXmlUtils.ensureReportId(content, saved.getId());
+                if (!Objects.equals(synced, content)) {
+                    saved.setTemplate(synced);
+                    saved = luckReportFileService.update(saved);
+                }
+                savedFile = buildReportFile(title, saved, now);
             }
+        } else {
+            ReportTemplate entity = new ReportTemplate();
+            entity.setTitle(title);
+            entity.setTemplate(content);
+            ReportTemplate saved = luckReportFileService.save(entity);
+            String synced = ReportIdXmlUtils.ensureReportId(content, saved.getId());
+            if (!Objects.equals(synced, content)) {
+                saved.setTemplate(synced);
+                saved = luckReportFileService.update(saved);
+            }
+            savedFile = buildReportFile(title, saved, now);
         }
-        ReportTemplate entity = new ReportTemplate();
-        entity.setTitle(title);
-        entity.setTemplate(content);
-        ReportTemplate saved = luckReportFileService.save(entity);
-        String synced = ReportIdXmlUtils.ensureReportId(content, saved.getId());
-        if (!Objects.equals(synced, content)) {
-            saved.setTemplate(synced);
-            saved = luckReportFileService.update(saved);
-        }
-        return buildReportFile(title, saved, now);
+        reportPreviewMenuService.sync(PREFIX + savedFile.getPath(), savedFile.getName());
+        return savedFile;
     }
 
     /**
@@ -195,6 +217,7 @@ public class DatabaseReportProvider implements ReportProvider {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public ReportFile updateReport(String reportPath, String title) {
         String id = sliceId(reportPath);
         if (StringUtils.isBlank(id)) {
@@ -211,6 +234,7 @@ public class DatabaseReportProvider implements ReportProvider {
         if (!ok) {
             throw new ReportException("error.report.notExist", id);
         }
+        reportPreviewMenuService.sync(PREFIX + id, title);
         return new ReportFile(title, new Date(), false, id);
     }
 }

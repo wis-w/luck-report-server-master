@@ -4,6 +4,7 @@ import com.luck.report.infra.modules.servlet.provider.ApiRequest;
 import com.luck.report.infra.modules.servlet.utils.HttpUtils;
 import com.luck.report.web.config.properties.TokenProperties;
 import com.luck.report.web.handler.ManageInterceptorHandler;
+import com.luck.report.web.security.service.MenuPermissionService;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import javax.servlet.http.HttpServletRequest;
@@ -11,9 +12,9 @@ import javax.servlet.http.HttpServletResponse;
 
 public class JavaxManageInterceptor extends ManageInterceptorHandler implements HandlerInterceptor {
 
-    public JavaxManageInterceptor(com.luck.report.web.security.service.TokenService tokenService,
+    public JavaxManageInterceptor(MenuPermissionService menuPermissionService,
                                   TokenProperties tokenProperties) {
-        super(tokenService, tokenProperties);
+        super(menuPermissionService, tokenProperties);
     }
 
     @Override

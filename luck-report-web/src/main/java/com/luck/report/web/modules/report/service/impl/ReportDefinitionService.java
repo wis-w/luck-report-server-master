@@ -4,13 +4,14 @@ import com.luck.report.core.definition.ReportDefinition;
 import com.luck.report.core.definition.ReportDefinitionWrapper;
 import com.luck.report.core.export.ReportRender;
 import com.luck.report.web.cache.ReportScopedCache;
-import com.luck.report.web.exception.ReportDesignException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 /**
- * 报表定义服务，负责从缓存获取报表定义并重建父子引用关系。
+ * 报表定义服务，优先从预览缓存获取报表定义，缓存不可用时回退到已保存报表。
  *
  * @author luckyPools
  * @since 2026年05月23日
@@ -18,16 +19,17 @@ import org.springframework.stereotype.Service;
 @Service("bean.reportDefinitionService")
 public class ReportDefinitionService {
 
+    private static final Logger logger = LoggerFactory.getLogger(ReportDefinitionService.class);
+
     @Autowired
     @Qualifier("bean.reportRender")
     private ReportRender reportRender;
 
     /**
-     * 从缓存获取报表定义并重建父子引用关系。
+     * 获取报表定义并重建父子引用关系。
      *
      * @param reportPath 报表文件名，作为缓存键，不能为空
      * @return 报表定义对象，已重建父子引用关系
-     * @throws ReportDesignException 当缓存中不存在报表定义时抛出
      */
     public ReportDefinition getReportDefinition(String reportPath) {
         Object obj = ReportScopedCache.getObject(reportPath);
@@ -35,7 +37,9 @@ public class ReportDefinitionService {
         if (obj instanceof ReportDefinitionWrapper) {
             wrapper = (ReportDefinitionWrapper) obj;
         } else {
-            throw new ReportDesignException("error.report.dataExpired");
+            // Redis 不可用时预览缓存会写入失败，回退已保存版本，避免把缓存故障误报为数据过期。
+            logger.warn("Preview report definition cache miss, fallback to persisted report: {}", reportPath);
+            return reportRender.getReportDefinition(reportPath);
         }
         ReportDefinition reportDefinition = wrapper.getReportDefinition();
         if (wrapper.notBuilt()) {

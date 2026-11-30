@@ -13,6 +13,9 @@ import com.luck.report.web.modules.knowledge.mapper.AgentKnowledgeMapper;
 import com.luck.report.web.modules.knowledge.mapper.BusinessKnowledgeMapper;
 import com.luck.report.web.modules.modelConfig.mapper.ModelConfigMapper;
 import com.luck.report.web.modules.role.mapper.ReportRoleMapper;
+import com.luck.report.web.modules.system.mapper.SysMenuMapper;
+import com.luck.report.web.modules.system.mapper.SysRoleMapper;
+import com.luck.report.web.modules.system.mapper.SysUserMapper;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -153,5 +156,41 @@ public class ReportJdbcMapperConfiguration {
     public AgentRuleMapper agentRuleMapper(
             @Qualifier("bean.luckSqlExecutor") LuckSqlExecutor luckSqlExecutor) {
         return LuckMapperProxyFactory.create(AgentRuleMapper.class, luckSqlExecutor);
+    }
+
+    /**
+     * 注册 SysUserMapper 代理 Bean
+     *
+     * @param luckSqlExecutor SQL 执行器
+     * @return Mapper 代理
+     */
+    @Bean("bean.sysUserMapper")
+    public SysUserMapper sysUserMapper(
+            @Qualifier("bean.luckSqlExecutor") LuckSqlExecutor luckSqlExecutor) {
+        return LuckMapperProxyFactory.create(SysUserMapper.class, luckSqlExecutor);
+    }
+
+    /**
+     * 注册 SysRoleMapper 代理 Bean
+     *
+     * @param luckSqlExecutor SQL 执行器
+     * @return Mapper 代理
+     */
+    @Bean("bean.sysRoleMapper")
+    public SysRoleMapper sysRoleMapper(
+            @Qualifier("bean.luckSqlExecutor") LuckSqlExecutor luckSqlExecutor) {
+        return LuckMapperProxyFactory.create(SysRoleMapper.class, luckSqlExecutor);
+    }
+
+    /**
+     * 注册 SysMenuMapper 代理 Bean
+     *
+     * @param luckSqlExecutor SQL 执行器
+     * @return Mapper 代理
+     */
+    @Bean("bean.sysMenuMapper")
+    public SysMenuMapper sysMenuMapper(
+            @Qualifier("bean.luckSqlExecutor") LuckSqlExecutor luckSqlExecutor) {
+        return LuckMapperProxyFactory.create(SysMenuMapper.class, luckSqlExecutor);
     }
 }

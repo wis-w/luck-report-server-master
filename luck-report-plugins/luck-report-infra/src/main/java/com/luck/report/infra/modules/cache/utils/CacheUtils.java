@@ -19,6 +19,7 @@ package com.luck.report.infra.modules.cache.utils;
 import com.luck.report.infra.exception.BeanException;
 import com.luck.report.infra.modules.cache.service.ReportCache;
 import com.luck.report.infra.modules.cache.service.ReportCacheKeyResolver;
+import com.luck.report.infra.modules.cache.service.impl.LocalCacheService;
 import com.luck.report.infra.utils.SpringBeanUtils;
 
 import java.util.Collection;
@@ -41,12 +42,20 @@ public class CacheUtils {
             synchronized (CacheUtils.class) {
                 if (reportCache == null) {
                     Collection<ReportCache> services = SpringBeanUtils.getBeans(ReportCache.class);
+                    // 本地缓存优先，避免未启用 Redis 时因 Bean 顺序不确定而选中远程缓存。
                     for (ReportCache cache : services) {
-                        if (cache.disabled()) {
-                            continue;
+                        if (!cache.disabled() && cache instanceof LocalCacheService) {
+                            reportCache = cache;
+                            break;
                         }
-                        reportCache = cache;
-                        break;
+                    }
+                    if (reportCache == null) {
+                        for (ReportCache cache : services) {
+                            if (!cache.disabled()) {
+                                reportCache = cache;
+                                break;
+                            }
+                        }
                     }
                     if (reportCache == null) {
                         throw new BeanException("Missing ReportCache implementation. Please verify your configuration.");

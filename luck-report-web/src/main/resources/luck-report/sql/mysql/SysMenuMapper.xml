@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  系统菜单及角色菜单授权数据访问映射。
+  作者：wyg
+  创建时间：2026-11-27
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.luck.report.web.modules.system.mapper.SysMenuMapper">
+
+    <sql id="baseColumns">
+        id, menu_key, menu_name, parent_key AS parentKey, path, icon, sort, visible,
+        admin_only AS adminOnly, target
+    </sql>
+
+    <select id="selectAll" resultType="com.luck.report.web.modules.system.domain.entity.SysMenu">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_sys_menu
+        ORDER BY sort ASC, id ASC
+    </select>
+
+    <select id="selectAllMenuKeys" resultType="string">
+        SELECT menu_key FROM luck_sys_menu ORDER BY sort ASC, id ASC
+    </select>
+
+    <select id="selectById" resultType="com.luck.report.web.modules.system.domain.entity.SysMenu">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_sys_menu
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByMenuKey" resultType="com.luck.report.web.modules.system.domain.entity.SysMenu">
+        SELECT <include refid="baseColumns"/>
+        FROM luck_sys_menu
+        WHERE menu_key = #{menuKey}
+    </select>
+
+    <select id="selectMaxSortByParentKey" resultType="int">
+        SELECT MAX(sort) FROM luck_sys_menu WHERE parent_key = #{parentKey}
+    </select>
+
+    <select id="countByMenuKeyExcluding" resultType="int">
+        SELECT COUNT(*) FROM luck_sys_menu
+        WHERE menu_key = #{menuKey}
+        <if test="excludeId != null and excludeId != ''">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countByParentKey" resultType="int">
+        SELECT COUNT(*) FROM luck_sys_menu
+        WHERE parent_key = #{parentKey}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO luck_sys_menu
+            (id, menu_key, menu_name, parent_key, path, icon, sort, visible, admin_only, target)
+        VALUES
+            (#{id}, #{menuKey}, #{menuName}, #{parentKey}, #{path}, #{icon}, #{sort},
+             #{visible}, #{adminOnly}, #{target})
+    </insert>
+
+    <update id="update">
+        UPDATE luck_sys_menu
+        SET menu_name = #{menuName},
+            parent_key = #{parentKey},
+            path = #{path},
+            icon = #{icon},
+            sort = #{sort},
+            visible = #{visible},
+            admin_only = #{adminOnly},
+            target = #{target}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM luck_sys_menu WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteRoleMenusByMenuId">
+        DELETE FROM luck_sys_role_menu WHERE menu_id = #{menuId}
+    </delete>
+
+</mapper>

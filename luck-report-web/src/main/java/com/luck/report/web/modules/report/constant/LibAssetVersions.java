@@ -17,6 +17,7 @@ public final class LibAssetVersions {
         "/html/lib/luck-report-ui.umd.js",
         "/html/lib/vendor.js",
         "/html/lib/langchain.js",
+        "/html/lib/auth-guard.js",
         "/html/lib/iconfont.woff2"
     };
 

@@ -14,7 +14,8 @@ public final class ReportUrls {
     private static final String[] MANAGE_URLS = {
             "/manage", "/designer", "/datasource", "/report_dataset", "/report_datasource",
             "/model_config", "/business_knowledge", "/agent_knowledge", "/agent_rule",
-            "/agent/trace", "/vector", "/role", "/chat", "/sessions", "/import"
+            "/agent/trace", "/vector", "/role", "/chat", "/sessions", "/import",
+            "/system_console"
     };
 
     /**
@@ -23,6 +24,22 @@ public final class ReportUrls {
     private static final String[] PREVIEW_URLS = {
             "/preview", "/html", "/chart", "/excel", "/excel97",
             "/pdf", "/word", "/image"
+    };
+
+    /**
+     * 系统管理接口路径段（用户/角色/菜单维护，需系统管理员）。
+     */
+    private static final String[] SYSTEM_URLS = {
+            "/system"
+    };
+
+    /**
+     * 控制台 HTML 页面（仅页面本身放行，页面内数据接口仍由拦截器校验）。
+     */
+    private static final String[] CONSOLE_PAGES = {
+            "/manage", "/designer", "/datasource", "/dataset", "/model_config",
+            "/role", "/business_knowledge", "/agent_knowledge", "/agent_rule",
+            "/system_console"
     };
 
     /**
@@ -45,6 +62,24 @@ public final class ReportUrls {
      */
     public static String[] previewPathPatterns(String prefix) {
         return buildPathPatterns(prefix, PREVIEW_URLS);
+    }
+
+    /**
+     * 生成系统管理接口 pathPattern 数组。
+     */
+    public static String[] systemPathPatterns(String prefix) {
+        return buildPathPatterns(prefix, SYSTEM_URLS);
+    }
+
+    /**
+     * 生成控制台 HTML 页面 pathPattern 数组（精确匹配，不含子路径）。
+     */
+    public static String[] consolePagePatterns(String prefix) {
+        String[] patterns = new String[CONSOLE_PAGES.length];
+        for (int i = 0; i < CONSOLE_PAGES.length; i++) {
+            patterns[i] = "/" + prefix + CONSOLE_PAGES[i];
+        }
+        return patterns;
     }
 
     /**
