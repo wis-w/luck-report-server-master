@@ -106,14 +106,37 @@ luck-report:
 
 若暂不使用知识库 / 向量检索，可将同文件中的 `luck-report.vector` 整段注释掉，并视情况去掉 `luck-report-pub` 对向量插件的依赖，以免启动时连接向量库失败。
 
-### 3. 编译并启动
+### 3. 打包并启动
 
 在仓库根目录执行：
 
 ```bash
-mvn clean package -DskipTests
-java -jar luck-report-pub/target/luck-report-pub.jar
+mvn -Pdist -pl luck-report-pub -am clean package -DskipTests
 ```
+
+打包产物：
+
+```text
+luck-report-pub/target/luck-report/
+luck-report-pub/target/luck-report.zip
+```
+
+进入发布目录启动：
+
+```bash
+cd luck-report-pub/target/luck-report
+./start.sh    # Linux
+start.bat     # Windows
+```
+
+停止：
+
+```bash
+./stop.sh     # Linux
+stop.bat      # Windows
+```
+
+配置文件位于发布目录 `config/`，日志输出到同级 `logs/`。如需单 JAR 运行，可执行 `mvn -pl luck-report-pub -am clean package -DskipTests`，产物为 `luck-report-pub/target/luck-report-pub.jar`。
 
 或在 IDE 中运行主类：`com.luck.report.pub.LuckReportApplication`（Profile 使用 `dev`）。
 

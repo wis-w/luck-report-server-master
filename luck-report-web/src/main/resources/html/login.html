@@ -88,6 +88,8 @@
         font-size: 12px;
         color: #9ca3af;
       }
+      .lr-login-footer a { color: #64748b; }
+      .lr-login-footer a:hover { color: #2563eb; }
     </style>
   </head>
   <body>
@@ -104,7 +106,10 @@
       </div>
       <div class="lr-login-error" id="login-error"></div>
       <button class="lr-login-submit" id="login-submit" type="submit">登 录</button>
-      <div class="lr-login-footer">账号由系统管理员在「系统管理」中创建</div>
+      <div class="lr-login-footer">
+        账号由系统管理员在「系统管理」中创建 ·
+        <a th:href="@{|/${servletPrefix}/about|}">关于项目</a>
+      </div>
     </form>
     <script th:inline="javascript">
       ;(function () {

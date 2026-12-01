@@ -1,5 +1,6 @@
 package com.luck.report.web.modules.report.controller.manage;
 
+import com.luck.report.web.annotation.Anonymous;
 import com.luck.report.web.modules.report.service.ViewRenderer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -53,6 +54,15 @@ public class ViewController {
     @GetMapping({"/login", "/login/**"})
     public void login(NativeWebRequest webRequest) throws IOException {
         viewRenderer.render("login", webRequest, servletPrefix);
+    }
+
+    /**
+     * 项目介绍页入口，允许匿名访问。
+     */
+    @Anonymous
+    @GetMapping({"/about", "/about/**"})
+    public void about(NativeWebRequest webRequest) throws IOException {
+        viewRenderer.render("about", webRequest, servletPrefix);
     }
 
     /**

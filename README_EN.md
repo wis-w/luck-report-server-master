@@ -101,9 +101,32 @@ If you are not using the knowledge base / vector search yet, comment out the ent
 From the repository root:
 
 ```bash
-mvn clean package -DskipTests
-java -jar luck-report-pub/target/luck-report-pub.jar
+mvn -Pdist -pl luck-report-pub -am clean package -DskipTests
 ```
+
+Build output:
+
+```text
+luck-report-pub/target/luck-report/
+luck-report-pub/target/luck-report.zip
+```
+
+Start from the distribution directory:
+
+```bash
+cd luck-report-pub/target/luck-report
+./start.sh    # Linux
+start.bat     # Windows
+```
+
+Stop:
+
+```bash
+./stop.sh     # Linux
+stop.bat      # Windows
+```
+
+Configuration files are under `config/`, and logs are written to the sibling `logs/` directory. For a single runnable JAR, run `mvn -pl luck-report-pub -am clean package -DskipTests`; the artifact is `luck-report-pub/target/luck-report-pub.jar`.
 
 Or run the main class in your IDE: `com.luck.report.pub.LuckReportApplication` (active profile `dev`).
 
